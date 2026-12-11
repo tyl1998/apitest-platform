@@ -9,7 +9,7 @@ import {
 } from "../api";
 import { useProjectStore } from "../stores/projectStore";
 import { useCanWrite } from "../hooks/useMyRole";
-import type { RunStatus } from "../ui";
+import { HelpTip, type RunStatus } from "../ui";
 import { IconButton } from "./IconButton";
 import { OwnerCell } from "./OwnerCell";
 import { RunStatusTag } from "./RunStatusTag";
@@ -279,13 +279,12 @@ export function ResourceSchedules({ projectId, targetType, targetId, autoOpenCre
 
   return <section className="panel">
     <div className="panel-head">
-      <strong>{t("schedules.title")}</strong>
+      <strong>{t("schedules.title")} <HelpTip text={t(isCiTask ? "schedules.hintCiTask" : "schedules.hint")} /></strong>
       <div className="topbar-actions">
         {canWrite && <button className="btn btn-small btn-with-icon" onClick={() => openEdit("new")}><Plus size={14} />{t("schedules.createTitle")}</button>}
       </div>
     </div>
     <div className="panel-body">
-      <p className="form-note">{t(isCiTask ? "schedules.hintCiTask" : "schedules.hint")}</p>
       {overdue > 0 && <p className="form-error">{t("schedules.overdue", { count: overdue })}</p>}
       {loading && <p className="muted">{t("common.loading")}</p>}
       {schedules.length ? <div className="table-scroll"><table className="grid schedule-grid">
@@ -387,9 +386,8 @@ export function ResourceSchedules({ projectId, targetType, targetId, autoOpenCre
           </div>)}
       {previewing && <p className="muted">{t("common.loading")}</p>}
 
-      {/* 环境覆盖只对套件出现：CI 任务的环境由仓库里的脚本决定，平台不注入。 */}
       {!isCiTask && <label className="field">
-        <span>{t("schedules.envOverride")}</span>
+        <span>{t("schedules.envOverride")} <HelpTip text={t("schedules.envOverrideHint")} /></span>
         <Select
           value={form.environmentId || undefined}
           onChange={(environmentId) => setForm({ ...form, environmentId: environmentId ?? "" })}
@@ -398,7 +396,6 @@ export function ResourceSchedules({ projectId, targetType, targetId, autoOpenCre
           allowClear
           style={{ width: "100%" }}
         />
-        <p className="form-note">{t("schedules.envOverrideHint")}</p>
       </label>}
 
       <VariableRowsEditor

@@ -9,7 +9,7 @@ import { IconButton } from "./IconButton";
 import { OwnerCell } from "./OwnerCell";
 import { RunStatusTag } from "./RunStatusTag";
 import { SidebarPager, SIDEBAR_PAGE_SIZES } from "./SidebarPager";
-import { toRunStatus } from "../ui";
+import { HelpTip, toRunStatus } from "../ui";
 
 /**
  * The用例 list inside the workbench sidebar (交互文档 3.1.3).
@@ -203,7 +203,7 @@ export function CaseDialog({ mode, projectId, endpointId, environments, defaultE
   }
 
   return <Modal
-    title={mode?.kind === "edit" ? t("cases.editTitle") : t("cases.saveTitle")}
+    title={<span>{mode?.kind === "edit" ? t("cases.editTitle") : t("cases.saveTitle")} <HelpTip text={mode?.kind === "edit" ? t("cases.editAssertionsHint") : t("cases.createAssertionsHint")} /></span>}
     open={Boolean(mode)}
     onCancel={onClose}
     onOk={() => void submit()}
@@ -233,6 +233,5 @@ export function CaseDialog({ mode, projectId, endpointId, environments, defaultE
         />
       </label>
     </div>
-    <p className="form-note">{mode?.kind === "edit" ? t("cases.editAssertionsHint") : t("cases.createAssertionsHint")}</p>
   </Modal>;
 }

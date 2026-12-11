@@ -59,7 +59,7 @@ export function Members() {
   return <main className="content content-split">
     <PageToolbar>
       <div className="page-head">
-        <div><h1>{t("members.title")}</h1><p>{t("members.hint")}</p></div>
+        <div><h1>{t("members.title")}</h1></div>
       </div>
       {canManage && <div className="tabs" role="tablist">
         <button role="tab" aria-selected={tab === "members"} className={`tab${tab === "members" ? " is-active" : ""}`} onClick={() => setSearchParams({}, { replace: true })}>{t("members.tabMembers")}</button>

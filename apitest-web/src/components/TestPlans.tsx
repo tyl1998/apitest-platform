@@ -112,7 +112,7 @@ export function TestPlans() {
   return <main className="content content-split">
     <PageToolbar>
     <div className="page-head">
-      <div><h1>{t("testPlans.title")}</h1><p>{t("testPlans.hint")}</p></div>
+      <div><h1>{t("testPlans.title")}</h1></div>
       <div className="topbar-actions">
         {canWrite && <button className="btn btn-primary btn-with-icon" onClick={() => setCreateOpen(true)}><Plus size={14} />{t("testPlans.create")}</button>}
       </div>

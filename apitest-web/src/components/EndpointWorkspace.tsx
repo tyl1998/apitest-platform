@@ -24,7 +24,7 @@ import { SidebarPager, SIDEBAR_PAGE_SIZES } from "./SidebarPager";
 import { CopyButton } from "./CopyButton";
 import { VariableField } from "./VariableField";
 import type { VariableOption } from "./VariablePicker";
-import { PageToolbar, toRunStatus } from "../ui";
+import { HelpTip, PageToolbar, toRunStatus } from "../ui";
 import { HookOutcome, PreRequestHookEditor } from "./PreRequestHookEditor";
 import { ResponseScriptEditor, ResponseScriptResults } from "./ResponseScriptEditor";
 import { JsonPathPicker } from "./JsonPathPicker";
@@ -1266,13 +1266,12 @@ export function EndpointWorkspace() {
             {tab === "pre" && (activeCase
               ? <PreRequestHookEditor projectId={projectId!} hooks={caseHooks} onChange={setCaseHooks} results={result?.caseId === activeCase.id ? result.hookResults : undefined} environmentId={activeCase.environmentId ?? draft.defaultEnvironmentId ?? undefined} />
               : <>
-                <p className="form-note">{t("hooks.debugHint")}</p>
+                <div style={{ display: "flex", alignItems: "center", gap: 4, marginBottom: 4 }}><span className="muted" style={{ fontSize: 12 }}>{t("hooks.title", { defaultValue: "前置脚本" })}</span><HelpTip text={t("hooks.debugHint")} /></div>
                 <PreRequestHookEditor projectId={projectId!} hooks={draft.preRequestHooks} onChange={(preRequestHooks) => patch({ preRequestHooks })} results={result && !result.caseId ? result.hookResults : undefined} environmentId={draft.defaultEnvironmentId ?? undefined} />
               </>)}
 
             {tab === "post" && activeCase && <>
-              <h3 className="subhead">{t("flows.simpleExtracts")}</h3>
-              <p className="form-note">{t("flows.extractsHint")}</p>
+              <h3 className="subhead">{t("flows.simpleExtracts")} <HelpTip text={t("flows.extractsHint")} /></h3>
               {caseExtracts.map((extract, index) => <div className="extract-row" key={index}><div className="extract-fields">
                 <input className="input mono" value={extract.name} onChange={(event) => setCaseExtracts((current) => current.map((item, at) => at === index ? { ...item, name: event.target.value } : item))} placeholder="token" />
                 <Select value={extract.from} onChange={(from) => setCaseExtracts((current) => current.map((item, at) => at === index ? { ...item, from } : item))} options={(["body", "header", "status"] as const).map((value) => ({ value, label: t(`flows.extractFrom.${value}`) }))} style={{ width: 120 }} />
@@ -1334,10 +1333,6 @@ export function EndpointWorkspace() {
           onPretty={setPretty}
           onExpand={() => result && inspect(result)}
         />
-
-        <div className="meta-row">
-          <p className="form-note">{t("editor.variableHint")}</p>
-        </div>
       </div>
 
       {!isNew && <HistorySidebar
@@ -1592,12 +1587,15 @@ function AuthEditor({ auth, onChange, options }: { auth: EndpointAuth; onChange:
   }
 
   return <div className="auth-editor">
-    <Select
-      value={auth.type}
-      onChange={switchType}
-      options={(["none", "bearer", "basic", "apiKey"] as const).map((value) => ({ value, label: t(`editor.authType.${value}`) }))}
-      style={{ width: 200 }}
-    />
+    <div style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+      <Select
+        value={auth.type}
+        onChange={switchType}
+        options={(["none", "bearer", "basic", "apiKey"] as const).map((value) => ({ value, label: t(`editor.authType.${value}`) }))}
+        style={{ width: 200 }}
+      />
+      <HelpTip text={`${t("editor.authHint")} ${t("editor.variableHint")}`} />
+    </div>
     {auth.type === "bearer" && <label className="field">
       <span>Token</span>
       <VariableField value={auth.token} onChange={(token) => onChange({ ...auth, token })} options={options} className="input mono" placeholder="{{token}}" spellCheck={false} />
@@ -1614,6 +1612,5 @@ function AuthEditor({ auth, onChange, options }: { auth: EndpointAuth; onChange:
         <Select value={auth.in} onChange={(target) => onChange({ ...auth, in: target })} options={[{ value: "header", label: "Header" }, { value: "query", label: "Query" }]} />
       </label>
     </div>}
-    <p className="form-note">{t("editor.authHint")}</p>
   </div>;
 }

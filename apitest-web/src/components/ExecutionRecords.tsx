@@ -394,7 +394,7 @@ export function ExecutionRecords() {
   return <main className="content content-split">
     <PageToolbar>
     <div className="page-head">
-      <div><h1>{t("reports.title")}</h1><p>{t("reports.hint")}</p></div>
+      <div><h1>{t("reports.title")}</h1></div>
     </div>
 
     <div className="filter-bar">

@@ -3,7 +3,7 @@ import { Modal, Select, message } from "antd";
 import { useTranslation } from "react-i18next";
 import { Copy, Plus, Trash2 } from "lucide-react";
 import { api, configuredApiBaseUrl, type Runner, type RunnerFleet, type RunnerToken } from "../api";
-import { Empty, Readout, Status } from "../ui";
+import { Empty, HelpTip, Readout, Status } from "../ui";
 import { CopyButton, writeClipboard } from "./CopyButton";
 import { IconButton } from "./IconButton";
 
@@ -141,16 +141,13 @@ export function RunnerPoolPanel() {
     .map((label) => ({ value: label, label }));
 
   return <>
-    {/* 与执行器面板的区别（8.6）：不写明会被当成重复功能报上来。 */}
-    <p className="form-note">{t("runners.hint")}</p>
-
     <div className="readouts">
-      <Readout label={t("runners.online")} value={`${fleet.online}/${fleet.total}`} />
+      <Readout label={t("runners.online")} value={`${fleet.online}/${fleet.total}`} tip={t("runners.hint")} />
       <Readout label={t("runners.capacity")} value={fleet.capacity} />
       <Readout label={t("runners.offlineAfter")} value={fleet.offlineAfterSeconds} unit="s" />
     </div>
 
-    <h3 className="subhead">{t("runners.fleetTitle")}</h3>
+    <h3 className="subhead">{t("runners.fleetTitle")} <HelpTip text={t("runners.drainHint")} /></h3>
     {fleet.runners.length ? <div className="table-scroll"><table className="grid">
       <thead><tr>
         <th>{t("runners.runner")}</th>
@@ -192,10 +189,7 @@ export function RunnerPoolPanel() {
         </tr>)}
       </tbody>
     </table></div> : <Empty title={t("runners.emptyTitle")} hint={t("runners.emptyHint")} />}
-    <p className="form-note">{t("runners.drainHint")}</p>
-
-    <h3 className="subhead">{t("runners.tokensTitle")}</h3>
-    <p className="form-note">{t("runners.tokensHint")}</p>
+    <h3 className="subhead">{t("runners.tokensTitle")} <HelpTip text={t("runners.tokensHint")} /></h3>
     <div className="filter-bar">
       <input
         className="input"

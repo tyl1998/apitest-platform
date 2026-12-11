@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { List, AlignLeft, X } from "lucide-react";
+import { HelpTip } from "../ui";
 import { IconButton } from "./IconButton";
 import { normalizeFullWidthPunct } from "../lib/normalize";
 import { VariableField } from "./VariableField";
@@ -126,13 +127,9 @@ export function KeyValueEditor({ pairs, onChange, keyPlaceholder, valuePlacehold
 
   return <div className="kv">
     <div className="kv-head">
-      <h3 className="subhead">{title}{count > 0 && <span className="tab-count mono">{count}</span>}</h3>
-      {/* Icons, right-aligned on the heading line: the switch is a persistent
-          control, not a labelled action, and two words per editor added up to
-          more chrome than the rows it sits above. */}
+      <h3 className="subhead">{title}<HelpTip text={mode === "text" ? (hint ? `${hint} ${t("editor.textModeHint")}` : t("editor.textModeHint")) : hint} />{count > 0 && <span className="tab-count mono">{count}</span>}</h3>
       <ModeSwitch mode={mode} onTable={switchToTable} onText={switchToText} />
     </div>
-    {hint && <p className="form-note">{hint}</p>}
 
     {mode === "table" ? <>
       {rows.map((pair, index) => {
@@ -198,7 +195,6 @@ export function KeyValueEditor({ pairs, onChange, keyPlaceholder, valuePlacehold
             rows={8}
             spellCheck={false}
           />}
-      <p className="form-note">{t("editor.textModeHint")}</p>
     </>}
   </div>;
 }

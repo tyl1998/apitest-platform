@@ -3,7 +3,7 @@ import { Modal, message } from "antd";
 import { useTranslation } from "react-i18next";
 import { RefreshCw } from "lucide-react";
 import { api, type CaseFlowBinding } from "../api";
-import { Empty } from "../ui";
+import { Empty, HelpTip } from "../ui";
 
 /**
  * 用例 → 已绑定流程的同步（P2-4.5 增补）。
@@ -98,8 +98,6 @@ export function CaseFlowSync({ projectId, caseId, caseName, caseDirty }: {
   if (!bindings.length) return <Empty title={t("caseSync.emptyTitle")} hint={t("caseSync.emptyHint")} />;
 
   return <>
-    <p className="form-note">{t("caseSync.hint")}</p>
-    {/* 用例自己没存就先说：同步读的是库里那一份，同步一份旧定义过去比不同步更糟。 */}
     {caseDirty && <p className="form-error">{t("caseSync.dirtyWarning")}</p>}
 
     <table className="grid picker-grid">
@@ -109,12 +107,11 @@ export function CaseFlowSync({ projectId, caseId, caseName, caseDirty }: {
             <input
               type="checkbox" aria-label={t("caseSync.selectAll")}
               checked={allPicked}
-              /* 部分勾选显示成半选，否则「全选」框在勾了 2/5 时看起来像没勾。 */
               ref={(node) => { if (node) node.indeterminate = targets.length > 0 && !allPicked; }}
               onChange={(event) => setPicked(event.target.checked ? new Set(bindings.map((binding) => binding.flowId)) : new Set())}
             />
           </td>
-          <td colSpan={3}>{t("caseSync.selectAll")}</td>
+          <td colSpan={3}>{t("caseSync.selectAll")} <HelpTip text={t("caseSync.hint")} /></td>
         </tr>
         {bindings.map((binding) => {
           const checked = picked.has(binding.flowId);

@@ -154,8 +154,6 @@ export function SpecSourcesPanel() {
       </button>
     </div>
 
-    <p className="form-note">{t("specSources.hint")}</p>
-
     {sources.length ? <>
       {formal.length > 0 && <><p className="form-note">{t("specSources.formalSection")}</p>{renderSection(formal)}</>}
       {temporary.length > 0 && <><p className="form-note">{t("specSources.temporarySection")}</p>{renderSection(temporary)}</>}

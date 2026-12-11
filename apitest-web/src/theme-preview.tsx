@@ -91,7 +91,7 @@ function Reference() {
         </nav>
         <div className="sidebar-foot">
           <span className="chip mono">staging</span>
-          <button className="btn btn-icon" onClick={toggle}>{mode === "light" ? "深色" : "浅色"}</button>
+          <button className="btn btn-icon" onClick={toggle}>{mode === "light" ? "松林绿" : mode === "forest" ? "深色" : "浅色"}</button>
           <SidebarToggle />
         </div>
       </aside>

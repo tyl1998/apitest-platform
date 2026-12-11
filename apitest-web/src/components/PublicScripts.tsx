@@ -6,7 +6,7 @@ import { History, Pencil, Trash2 } from "lucide-react";
 import { api, type Script, type ScriptKind } from "../api";
 import { useCanWrite } from "../hooks/useMyRole";
 import { useThemeMode } from "../theme";
-import { Empty } from "../ui";
+import { Empty, HelpTip } from "../ui";
 import { IconButton } from "./IconButton";
 import { OwnerCell } from "./OwnerCell";
 import { ScriptCodeEditor } from "./ScriptCodeEditor";
@@ -315,9 +315,7 @@ export function PublicScripts({ create, onCreateHandled }: {
             {nameError && <p className="form-error">{nameError}</p>}
           </div>
           <div className="field">
-            <span>{t("scripts.kind")}</span>
-            {/* Fixed after creation: changing it would change what `return`
-                means for every follower at once, silently. */}
+            <span>{t("scripts.kind")} <HelpTip text={t(`scripts.kindHint.${draft.kind}`)} /></span>
             <Select
               value={draft.kind}
               disabled={draft.script !== "new"}
@@ -327,11 +325,8 @@ export function PublicScripts({ create, onCreateHandled }: {
             />
           </div>
         </div>
-        <p className="form-note">{t(`scripts.kindHint.${draft.kind}`)}</p>
-        {/* A library is prepended into whoever declares it, so it cannot itself
-            declare one — composition stays one level deep and acyclic. */}
         {draft.kind !== "library" && <div className="field" style={{ marginTop: 16 }}>
-          <span>{t("scripts.dependencies")}</span>
+          <span>{t("scripts.dependencies")} <HelpTip text={t("scripts.dependenciesBrief")} /></span>
           <Select
             mode="multiple"
             value={draft.dependencies}
@@ -340,7 +335,6 @@ export function PublicScripts({ create, onCreateHandled }: {
             placeholder={t("scripts.dependenciesPlaceholder")}
             style={{ width: "100%" }}
           />
-          <p className="form-note">{t("scripts.dependenciesBrief")}</p>
         </div>}
 
         {/* The blast radius, named, before the edit is saved. */}

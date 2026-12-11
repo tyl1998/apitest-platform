@@ -360,7 +360,7 @@ export function EndpointList() {
   return <main className="content content-split">
     <PageToolbar>
     <div className="page-head">
-      <div><h1>{t("endpoints.title")}</h1><p>{t("endpoints.hint")}</p></div>
+      <div><h1>{t("endpoints.title")}</h1></div>
       {/* Page-level primary actions keep their wording; icon-only is for
           repeated per-row actions where the column header supplies context. */}
       <div className="topbar-actions">

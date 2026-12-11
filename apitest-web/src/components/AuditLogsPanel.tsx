@@ -183,10 +183,8 @@ function AuditLogsTable({ controller }: { controller: AuditLogsController }) {
  * 工具卡——那里有独立的标题卡，重复一份只会让页头与卡内各说一遍同样的话。
  */
 export function AuditLogsPanel({ projectId }: { projectId?: string } = {}) {
-  const { t } = useTranslation();
   const controller = useAuditLogs(projectId);
   return <>
-    <p className="form-note">{projectId ? t("audit.projectHint") : t("audit.hint")}</p>
     <AuditLogsFilters controller={controller} />
     <AuditLogsTable controller={controller} />
   </>;
@@ -206,7 +204,7 @@ export function ProjectAuditPage() {
   const controller = useAuditLogs(projectId);
   return <main className="content content-split">
     <PageToolbar>
-    <div className="page-head"><div><h1>{t("audit.title")}</h1><p>{t("audit.projectHint")}</p></div></div>
+    <div className="page-head"><div><h1>{t("audit.title")}</h1></div></div>
     <AuditLogsFilters controller={controller} />
     </PageToolbar>
     <div className="list-card">

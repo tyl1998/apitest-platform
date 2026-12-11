@@ -17,11 +17,21 @@ export type DonutSegment = { label: string; value: number; color: string };
 export function Donut({ segments, centerLabel, onSliceClick }: { segments: DonutSegment[]; centerLabel?: string; onSliceClick?: (index: number) => void }) {
   const { t } = useTranslation();
   const [hovered, setHovered] = useState<number>();
+  const [cursor, setCursor] = useState<{ x: number; y: number; flipX: boolean }>();
   const total = segments.reduce((sum, segment) => sum + segment.value, 0);
   if (!total) return <p className="form-note">{t("charts.noData")}</p>;
   const R = 15.915;
   let offset = 25; /* 从 12 点方向起 */
-  return <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
+
+  function updateCursor(event: React.PointerEvent<HTMLElement | SVGElement>, container: HTMLElement | null) {
+    if (!container) return;
+    const rect = container.getBoundingClientRect();
+    const px = event.clientX - rect.left;
+    const py = event.clientY - rect.top;
+    setCursor({ x: px, y: py, flipX: px > rect.width * 0.58 });
+  }
+
+  return <div style={{ display: "flex", alignItems: "center", gap: 20, position: "relative" }} onPointerLeave={() => { setHovered(undefined); setCursor(undefined); }}>
     <svg viewBox="0 0 42 42" width={132} height={132} preserveAspectRatio="none" role="img" aria-label={centerLabel ?? t("charts.distribution")}>
       <circle cx="21" cy="21" r={R} fill="none" style={{ stroke: "var(--line)" }} strokeWidth={5} />
       {segments.map((segment, index) => {
@@ -34,8 +44,9 @@ export function Donut({ segments, centerLabel, onSliceClick }: { segments: Donut
           strokeWidth={hovered === index ? 6 : 5}
           strokeDasharray={dash}
           strokeDashoffset={offset}
-          onPointerEnter={() => setHovered(index)}
-          onPointerLeave={() => setHovered(undefined)}
+          onPointerEnter={(e) => { setHovered(index); updateCursor(e, e.currentTarget.ownerSVGElement?.parentElement ?? null); }}
+          onPointerMove={(e) => { setHovered(index); updateCursor(e, e.currentTarget.ownerSVGElement?.parentElement ?? null); }}
+          onPointerLeave={() => { setHovered(undefined); setCursor(undefined); }}
           onPointerDown={() => { if (onSliceClick) onSliceClick(index); }}
         />;
         offset -= share;
@@ -51,8 +62,9 @@ export function Donut({ segments, centerLabel, onSliceClick }: { segments: Donut
     <ul className="chart-legend">
       {segments.map((segment, index) => <li
         key={segment.label}
-        onPointerEnter={() => setHovered(index)}
-        onPointerLeave={() => setHovered(undefined)}
+        onPointerEnter={(e) => { setHovered(index); updateCursor(e, e.currentTarget.parentElement?.parentElement ?? null); }}
+        onPointerMove={(e) => { updateCursor(e, e.currentTarget.parentElement?.parentElement ?? null); }}
+        onPointerLeave={() => { setHovered(undefined); setCursor(undefined); }}
         onClick={() => { if (onSliceClick) onSliceClick(index); }}
         style={onSliceClick ? { cursor: "pointer" } : undefined}
       >
@@ -61,5 +73,19 @@ export function Donut({ segments, centerLabel, onSliceClick }: { segments: Donut
         <span className="mono muted">{segment.value}</span>
       </li>)}
     </ul>
+    {hovered !== undefined && cursor && segments[hovered] && (
+      <div
+        className={`chart-tooltip mono${cursor.flipX ? " is-flip-x" : ""}`}
+        style={{ left: cursor.x, top: cursor.y }}
+      >
+        <div className="chart-tooltip-row">
+          <span className="chart-tooltip-label">
+            <span className="chart-key" style={{ background: segments[hovered].color }} />
+            {segments[hovered].label}
+          </span>
+          <strong>{segments[hovered].value} ({((segments[hovered].value / total) * 100).toFixed(1)}%)</strong>
+        </div>
+      </div>
+    )}
   </div>;
 }

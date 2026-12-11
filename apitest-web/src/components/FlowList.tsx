@@ -8,7 +8,7 @@ import { useDebounced } from "../hooks/useDebounced";
 import { useExecutionStream } from "../hooks/useExecutionStream";
 import { useCanWrite } from "../hooks/useMyRole";
 import { useProjectStore } from "../stores/projectStore";
-import { Empty, PageToolbar, toRunStatus } from "../ui";
+import { Empty, HelpTip, PageToolbar, toRunStatus } from "../ui";
 import { IconButton } from "./IconButton";
 import { OwnerCell } from "./OwnerCell";
 import { RunStatusTag } from "./RunStatusTag";
@@ -192,7 +192,7 @@ export function FlowList() {
   return <main className="content content-split">
     <PageToolbar>
     <div className="page-head">
-      <div><h1>{t("flows.title")}</h1><p>{t("flows.hint")}</p></div>
+      <div><h1>{t("flows.title")}</h1></div>
       <div className="topbar-actions">
         {canWrite && <button className="btn btn-primary btn-with-icon" onClick={() => setCreating(true)}>
           <Plus size={15} />{t("action.createFlow")}
@@ -295,7 +295,7 @@ export function FlowList() {
         <input className="input" value={name} autoFocus onChange={(event) => setName(event.target.value)} placeholder={t("flows.namePlaceholder")} />
       </label>
       <label className="field">
-        <span>{t("flows.environment")}</span>
+        <span>{t("flows.environment")} <HelpTip text={t("flows.environmentHint")} /></span>
         <Select
           value={environmentId}
           onChange={setEnvironmentId}
@@ -303,9 +303,6 @@ export function FlowList() {
           style={{ width: "100%" }}
         />
       </label>
-      {/* One environment for the whole flow: a chain that switched environments
-          halfway has no answer for whether the token it just got still works. */}
-      <p className="form-note">{t("flows.environmentHint")}</p>
     </Modal>
     </div>
   </main>;

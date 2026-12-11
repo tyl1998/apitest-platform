@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { Drawer, Modal, Select, message } from "antd";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Bell, BookOpen, Dices, KeyRound, Languages, LogOut, MapPin, Moon, Plus, Send, Settings, Square, Sun, SunMoon, Trash2, UserRound } from "lucide-react";
+import { ArrowLeft, Bell, BookOpen, Dices, KeyRound, Languages, LogOut, MapPin, Moon, Plus, Send, Settings, Square, Sun, Trash2, Trees, UserRound } from "lucide-react";
 import {
   api,
   classifyAssistantError,
@@ -37,7 +37,7 @@ import { useNavGuardStore } from "../stores/navGuardStore";
 import { useNotificationsStore } from "../stores/notificationsStore";
 import { usePageContextStore, type PageContext, type SentPageContext } from "../stores/pageContextStore";
 import { useProjectStore } from "../stores/projectStore";
-import { requestThemePreference } from "../theme";
+import { normalizeThemeMode, requestThemePreference, THEME_REQUEST_EVENT, useThemeMode, type ModePreference } from "../theme";
 import { Tip } from "../ui";
 import i18nSingleton from "../i18n";
 import { Avatar, type AvatarPulseKind } from "./Avatar";
@@ -274,7 +274,7 @@ const EMPTY_THREAD: ChatEntry[] = [];
 const LOCAL_THREAD_KEY = "__local__";
 
 /** 指令回执里主题/语言的展示名（复用系统管理页的既有键/字面量）。 */
-const THEME_LABEL_KEY: Record<ThemeValue, string> = { light: "system.themeLight", dark: "system.themeDark", system: "system.themeSystem" };
+const THEME_LABEL_KEY: Record<ThemeValue, string> = { light: "system.themeLight", forest: "system.themeForest", dark: "system.themeDark" };
 const LANGUAGE_LABEL: Record<LanguageValue, string> = { "zh-CN": "简体中文", en: "English" };
 
 /** MRTR 确认卡的内容键（工具名+入参）：终态按它索引，同一确认在重渲染间不换键。 */
@@ -767,12 +767,28 @@ export function AssistantDock() {
       分区删除后头部按钮也要它——条件跟着收掉，抽屉一开就拉（2026-09-15 用户实测：
       直接进对话视图时按钮永远不可点，缺陷记 issue_fix/）。P9-6 起头像种子同源：
       首次打开前入口用 users.id 兜底画像，属同一取舍（不为头像把请求提前到 mount）。 */
+  const activeThemeMode = useThemeMode();
+  const effectiveTheme: Preferences["theme"] = normalizeThemeMode(prefs?.theme) ?? activeThemeMode;
+
   useEffect(() => {
     if (!open) return;
     let alive = true;
-    void api.preferences().then((value) => { if (alive) setPrefs(value); }).catch(() => undefined);
+    void api.preferences().then((value) => {
+      if (alive) setPrefs({ ...value, theme: normalizeThemeMode(value.theme) ?? activeThemeMode });
+    }).catch(() => undefined);
     return () => { alive = false; };
   }, [open]);
+
+  useEffect(() => {
+    const onThemeRequest = (event: Event) => {
+      const detail = normalizeThemeMode((event as CustomEvent<ModePreference>).detail);
+      if (detail) {
+        setPrefs((current) => (current ? { ...current, theme: detail } : current));
+      }
+    };
+    window.addEventListener(THEME_REQUEST_EVENT, onThemeRequest);
+    return () => window.removeEventListener(THEME_REQUEST_EVENT, onThemeRequest);
+  }, []);
 
   /* 人物反应的触发点（2026-09-16）：
    * - 开抽屉 = 打招呼（greet：举手跳一下）；
@@ -1079,6 +1095,11 @@ export function AssistantDock() {
       ——主题走事件桥（useMode 仍是唯一持有者），语言走 i18n + localStorage（与系统
       管理页同一套持久化，两边互改互见）。 */
   async function applyPreference(input: Partial<Preferences>): Promise<boolean> {
+    const previousTheme = effectiveTheme;
+    if (input.theme) {
+      requestThemePreference(input.theme);
+      setPrefs((current) => (current ? { ...current, theme: input.theme! } : current));
+    }
     try {
       const next = await api.updatePreferences(input);
       setPrefs(next);
@@ -1089,6 +1110,7 @@ export function AssistantDock() {
       }
       return true;
     } catch (error) {
+      if (input.theme) requestThemePreference(previousTheme);
       message.error(apiMessage(error) ?? t("system.saveFailed"));
       return false;
     }
@@ -1096,12 +1118,11 @@ export function AssistantDock() {
 
   /* 头部快捷切换（2026-09-15 用户反馈：主题/语言不要藏在设置里）：循环三态/两态，
      落库走 applyPreference（与本地指令、设置卡同一条路——不因入口不同长出第二套
-     持久化）。prefs 未加载时按钮置灰而不是猜当前值。 */
-  const THEME_CYCLE: Preferences["theme"][] = ["light", "dark", "system"];
+     持久化）。 */
+  const THEME_CYCLE: Preferences["theme"][] = ["light", "forest", "dark"];
   function cycleTheme() {
-    const current = prefs?.theme;
-    if (!current) return;
-    const next = THEME_CYCLE[(THEME_CYCLE.indexOf(current) + 1) % THEME_CYCLE.length];
+    const idx = THEME_CYCLE.indexOf(effectiveTheme);
+    const next = THEME_CYCLE[(idx + 1) % THEME_CYCLE.length];
     void applyPreference({ theme: next });
   }
 
@@ -1480,9 +1501,8 @@ export function AssistantDock() {
             onClick={rerollAvatar}
           />
           <IconButton
-            icon={prefs?.theme === "light" ? <Sun size={14} /> : prefs?.theme === "dark" ? <Moon size={14} /> : <SunMoon size={14} />}
-            label={`${t("assistantDrawer.theme")}：${prefs ? t(`assistantCmd.themeValue_${prefs.theme}`) : "—"}`}
-            disabled={!prefs}
+            icon={effectiveTheme === "forest" ? <Trees size={14} /> : effectiveTheme === "dark" ? <Moon size={14} /> : <Sun size={14} />}
+            label={`${t("assistantDrawer.theme")}：${t(`assistantCmd.themeValue_${effectiveTheme}`)}`}
             onClick={cycleTheme}
           />
           <IconButton

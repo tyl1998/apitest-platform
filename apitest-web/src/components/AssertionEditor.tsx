@@ -3,6 +3,7 @@ import { Select, message } from "antd";
 import { useTranslation } from "react-i18next";
 import { Crosshair, X } from "lucide-react";
 import type { Assertion, AssertionOperator, AssertionResult, AssertionType, ScriptCheck } from "../api";
+import { HelpTip } from "../ui";
 import { IconButton } from "./IconButton";
 import { JsonPathPicker } from "./JsonPathPicker";
 import { HeaderPicker } from "./HeaderPicker";
@@ -211,12 +212,9 @@ export function AssertionEditor({ assertions, onChange, results, responseBody, r
 
   return <div className="assertions">
     <div className="kv-head">
-      <h3 className="subhead">{t("assertions.title")}</h3>
+      <h3 className="subhead">{t("assertions.title")} <HelpTip text={`${t("assertions.verdictHint")} ${mode === "text" ? t("assertions.textModeHint") : t("assertions.hint")}`} /></h3>
       <ModeSwitch mode={mode} onTable={switchToTable} onText={switchToText} />
     </div>
-    {/* States the rule that makes assertions worth writing: they, not the HTTP
-        status, decide the verdict. */}
-    <p className="form-note">{t("assertions.verdictHint")}</p>
 
     {mode === "table" ? <>
     {assertions.map((assertion, index) => {
@@ -296,7 +294,6 @@ export function AssertionEditor({ assertions, onChange, results, responseBody, r
     <button type="button" className="btn" onClick={() => onChange([...assertions, { type: "jsonPath", target: "$.", operator: "exists" }])}>
       {t("assertions.add")}
     </button>
-    <p className="form-note">{t("assertions.hint")}</p>
     </> : <>
       <textarea
         className="input kv-text"
@@ -306,9 +303,6 @@ export function AssertionEditor({ assertions, onChange, results, responseBody, r
         rows={10}
         spellCheck={false}
       />
-      <p className="form-note">{t("assertions.textModeHint")}</p>
-      {/* Says the schema rules are still there. Without this, a user
-          who cannot see them in the box assumes they were dropped. */}
       {blockCount > 0 && <p className="form-note">{t("assertions.textModeBlockNote", { count: blockCount })}</p>}
     </>}
 
@@ -353,9 +347,7 @@ function SchemaInput({ value, onChange }: { value: string; onChange: (value: str
       spellCheck={false}
       aria-label={t("assertions.schema")}
     />
-    {error
-      ? <p className="form-note text-fail">{error}</p>
-      : <p className="form-note">{t("assertions.schemaValid")}</p>}
+    {error && <p className="form-note text-fail">{error}</p>}
   </div>;
 }
 

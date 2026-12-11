@@ -11,15 +11,30 @@ import { useIsWideViewport, useSidebarCollapsed, useSidebarStore } from "../stor
  * hover（收起态 CSS 已把它居中成方块），只借 Tooltip 补回被藏起来的文字标签。
  * 可达性别双轨：aria-label 与视觉标签同源。
  */
-export function IconNavButton({ icon, label, onClick, className, ariaCurrent }: {
+export function IconNavButton({ icon, label, groupLabel, onClick, className, ariaCurrent }: {
   icon: ReactNode;
   label: string;
+  groupLabel?: string;
   onClick?: () => void;
   className?: string;
   ariaCurrent?: "page";
 }) {
   return (
-    <Tooltip title={label} mouseEnterDelay={0.1} placement="right">
+    <Tooltip
+      rootClassName="sidebar-tip-pop"
+      arrow={false}
+      mouseEnterDelay={0.08}
+      placement="right"
+      title={
+        <div className="sidebar-tip-card">
+          {groupLabel && <span className="sidebar-tip-group">{groupLabel}</span>}
+          <div className="sidebar-tip-row">
+            <span className="sidebar-tip-label">{label}</span>
+            {ariaCurrent === "page" && <span className="sidebar-tip-dot" aria-hidden />}
+          </div>
+        </div>
+      }
+    >
       <button
         type="button"
         className={className}
@@ -53,13 +68,26 @@ export function SidebarToggle() {
   const wide = useIsWideViewport();
   if (!wide) return null;
 
+  const label = collapsed ? t("nav.expand") : t("nav.collapse");
   return (
-    <Tooltip title={collapsed ? t("nav.expand") : t("nav.collapse")} mouseEnterDelay={0.1} placement="right">
+    <Tooltip
+      rootClassName="sidebar-tip-pop"
+      arrow={false}
+      mouseEnterDelay={0.08}
+      placement="right"
+      title={
+        <div className="sidebar-tip-card">
+          <div className="sidebar-tip-row">
+            <span className="sidebar-tip-label">{label}</span>
+          </div>
+        </div>
+      }
+    >
       <button
         type="button"
         className="icon-btn is-ghost sidebar-toggle"
         onClick={toggle}
-        aria-label={collapsed ? t("nav.expand") : t("nav.collapse")}
+        aria-label={label}
         aria-expanded={!collapsed}
       >
         {collapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}

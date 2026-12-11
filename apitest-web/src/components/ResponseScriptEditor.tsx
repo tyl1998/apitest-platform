@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ChevronDown, ChevronRight, Plus, Trash2 } from "lucide-react";
 import { api, type ResponseScript, type ResponseScriptResult, type Script, type ScriptTryResult } from "../api";
 import { useThemeMode } from "../theme";
+import { HelpTip } from "../ui";
 import { ScriptChecks } from "./AssertionEditor";
 import { IconButton } from "./IconButton";
 import { ScriptCodeEditor } from "./ScriptCodeEditor";
@@ -235,7 +236,6 @@ export function ResponseScriptEditor({ projectId, scripts, onChange, results, re
   ], [publicScripts, t]);
 
   return <div className="hooks">
-    <p className="form-note">{t("responseScripts.brief")}</p>
     {scripts.map((item, index) => {
       const referenced = referencedScript(item);
       /**
@@ -383,9 +383,12 @@ export function ResponseScriptEditor({ projectId, scripts, onChange, results, re
       </div>;
     })}
 
-    <button className="btn btn-with-icon" style={{ marginTop: 8 }} onClick={add}>
-      <Plus size={14} />{t("responseScripts.add")}
-    </button>
+    <div style={{ display: "inline-flex", alignItems: "center", gap: 6, marginTop: 8 }}>
+      <button className="btn btn-with-icon" onClick={add}>
+        <Plus size={14} />{t("responseScripts.add")}
+      </button>
+      <HelpTip text={t("responseScripts.brief")} />
+    </div>
 
     <Modal
       title={t("scripts.publishTitle")}

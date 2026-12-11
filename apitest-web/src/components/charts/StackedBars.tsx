@@ -41,7 +41,8 @@ export type StackedBarsProps = {
 };
 
 export function StackedBars({ buckets, layers, hourly, labels, hourlyLabels, onBucketClick, ariaLabel }: StackedBarsProps) {
-  const [hovered, setHovered] = useState<number>();
+  const [hoverState, setHoverState] = useState<{ index: number; x: number; y: number; flipX: boolean }>();
+  const hovered = hoverState?.index;
 
   const innerH = BAR_H - PAD_B;
   const max = Math.max(1, ...buckets.map((bucket) => bucket.total));
@@ -94,17 +95,57 @@ export function StackedBars({ buckets, layers, hourly, labels, hourlyLabels, onB
           fill="transparent"
           style={{ cursor: onBucketClick ? "pointer" : undefined }}
           onPointerMove={(event) => {
-            setHovered(nearestBucket(event, event.currentTarget.getBoundingClientRect(), buckets.length)?.index);
+            const rect = event.currentTarget.getBoundingClientRect();
+            const hit = nearestBucket(event, rect, buckets.length);
+            if (!hit) { setHoverState(undefined); return; }
+            const px = event.clientX - rect.left;
+            const py = Math.max(14, Math.min(rect.height - 16, event.clientY - rect.top));
+            setHoverState({ index: hit.index, x: px, y: py, flipX: px > rect.width * 0.6 });
           }}
-          onPointerLeave={() => setHovered(undefined)}
+          onPointerLeave={() => setHoverState(undefined)}
           onPointerDown={() => { if (hovered !== undefined && onBucketClick) onBucketClick(hovered); }}
         />
       </svg>
       <div style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
-        {labelAt.map((index) => <span key={index} className="mono chart-x" style={{ left: `${((barX(index) + barW / 2) / CHART_W) * 100}%` }}>
-          {bucketTimeLabel(buckets[index].bucket, labelHourly)}
-        </span>)}
+        {labelAt.map((index, position) => {
+          const tickX = barX(index) + barW / 2;
+          const isFirst = labelAt.length > 1 && position === 0;
+          const isLast = labelAt.length > 1 && position === labelAt.length - 1;
+          return <span key={index} className="mono chart-x" style={
+            isLast
+              ? { left: "auto", right: `${((CHART_W - (barX(index) + barW)) / CHART_W) * 100}%`, transform: "none" }
+              : isFirst
+                ? { left: `${(barX(index) / CHART_W) * 100}%`, transform: "none" }
+                : { left: `${(tickX / CHART_W) * 100}%` }
+          }>
+            {bucketTimeLabel(buckets[index].bucket, labelHourly)}
+          </span>;
+        })}
       </div>
+      {hoverState !== undefined && (
+        <div
+          className={`chart-tooltip mono${hoverState.flipX ? " is-flip-x" : ""}`}
+          style={{ left: hoverState.x, top: hoverState.y }}
+        >
+          <div className="chart-tooltip-title">{bucketTimeLabel(buckets[hoverState.index].bucket, labelHourly)}</div>
+          {layers.map((layer, layerIndex) => {
+            const val = buckets[hoverState.index].values[layerIndex];
+            return (
+              <div key={layerIndex} className="chart-tooltip-row">
+                <span className="chart-tooltip-label">
+                  <span className="chart-key" style={{ background: layer.color }} />
+                  {labels?.[layerIndex] ?? `#${layerIndex + 1}`}
+                </span>
+                <strong>{val === null || val === undefined ? "—" : val}</strong>
+              </div>
+            );
+          })}
+          <div className="chart-tooltip-row is-total">
+            <span className="chart-tooltip-label muted">总计</span>
+            <strong>{buckets[hoverState.index].total}</strong>
+          </div>
+        </div>
+      )}
     </div>
     {/* 常驻读数条（与 LineChart 同一款类，布局收敛在 CSS）。 */}
     {buckets.length > 0 && <div className="chart-readout mono">

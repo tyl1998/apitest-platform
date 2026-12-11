@@ -6,6 +6,7 @@ import { api, type HookResult, type PreRequestHook, type Script } from "../api";
 import { isHookResult, normalizeHookResult } from "../lib/hookResult";
 import { ScriptChecks } from "./AssertionEditor";
 import { useThemeMode } from "../theme";
+import { HelpTip } from "../ui";
 import { IconButton } from "./IconButton";
 import { ScriptCodeEditor } from "./ScriptCodeEditor";
 
@@ -270,7 +271,6 @@ export function PreRequestHookEditor({ projectId, hooks, onChange, results, envi
   ], [hookScripts, t]);
 
   return <div className="hooks">
-    <p className="form-note">{t("hooks.brief")}</p>
     {hooks.map((hook, index) => {
       const referenced = referencedScript(hook);
       /**
@@ -408,9 +408,12 @@ export function PreRequestHookEditor({ projectId, hooks, onChange, results, envi
       </div>;
     })}
 
-    <button className="btn btn-with-icon" style={{ marginTop: 8 }} onClick={add}>
-      <Plus size={14} />{t("hooks.add")}
-    </button>
+    <div style={{ display: "inline-flex", alignItems: "center", gap: 6, marginTop: 8 }}>
+      <button className="btn btn-with-icon" onClick={add}>
+        <Plus size={14} />{t("hooks.add")}
+      </button>
+      <HelpTip text={t("hooks.brief")} />
+    </div>
 
     <Modal
       title={t("scripts.publishTitle")}

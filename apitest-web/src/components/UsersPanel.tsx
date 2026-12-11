@@ -190,8 +190,6 @@ export function UsersPanel() {
   }
 
   return <>
-    <p className="form-note">{t("users.hint")}</p>
-
     <div className="filter-bar">
       {/* 换关键字回第一页：旧页码对新结果集多半越界（项目列表同款约定）。 */}
       <input className="input" value={keyword} onChange={(event) => { setKeyword(event.target.value); setPage(1); }} placeholder={t("users.searchPlaceholder")} style={{ width: 260 }} />
@@ -269,7 +267,6 @@ export function UsersPanel() {
         签发表单一行：备注 → 预分配项目 → 预分配角色 → 签发。role 选了就必须有项目
         （角色行要有落点，后端 400 兜底，前端直接不给「有角色无项目」的提交形态）。 */}
     <h3 className="subhead" style={{ marginTop: "var(--s6)" }}>{t("invites.title")}</h3>
-    <p className="form-note">{t("invites.hint")}</p>
     <div className="filter-bar">
       <input
         className="input"

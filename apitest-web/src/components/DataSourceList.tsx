@@ -5,7 +5,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { Cable, Pencil, Plus, Trash2 } from "lucide-react";
 import { api, type DataSource, type DataSourceConfig, type DataSourceInput, type DataSourceType, type DataSourceUsage } from "../api";
 import { useCanWrite } from "../hooks/useMyRole";
-import { Empty, PageToolbar } from "../ui";
+import { Empty, HelpTip, PageToolbar } from "../ui";
 import { IconButton } from "./IconButton";
 import { OwnerCell } from "./OwnerCell";
 
@@ -92,7 +92,7 @@ export function DataSourceList() {
   return <main className="content content-split">
     <PageToolbar>
     <div className="page-head">
-      <div><h1>{t("dataSources.title")}</h1><p>{t("dataSources.hint")}</p></div>
+      <div><h1>{t("dataSources.title")}</h1></div>
       {canWrite && <button className="btn btn-primary btn-with-icon" onClick={() => setEditing("new")}><Plus size={14} />{t("dataSources.create")}</button>}
     </div>
     </PageToolbar>
@@ -194,7 +194,7 @@ export function DataSourceDrawer({ projectId, source, onClose, onSaved }: { proj
       <label className="field"><span>{type === "redis" ? t("dataSources.databaseIndex") : t("dataSources.database")}</span><input className="input mono" value={config.database} onChange={(event) => patch("database", event.target.value)} placeholder={type === "redis" ? "0" : ""} /></label>
       <label className="field"><span>{type === "redis" || type === "mongodb" ? t("dataSources.userOptional") : t("dataSources.user")}</span><input className="input mono" value={config.username} onChange={(event) => patch("username", event.target.value)} placeholder={type === "redis" || type === "mongodb" ? t("dataSources.noAuth") : ""} /></label>
       {type === "mongodb" && <label className="field"><span>{t("dataSources.authSource")}</span><input className="input mono" value={config.authSource ?? ""} onChange={(event) => patch("authSource", event.target.value)} placeholder="admin" /></label>}
-      <label className="field"><span>{t("dataSources.password")}</span><input className="input mono" type="password" value={password} disabled={clearPassword} onChange={(event) => setPassword(event.target.value)} placeholder={source !== "new" && source?.passwordConfigured ? t("dataSources.passwordKeep") : ""} autoComplete="new-password" /></label>
+      <label className="field"><span>{t("dataSources.password")} <HelpTip text={t("dataSources.passwordNote")} /></span><input className="input mono" type="password" value={password} disabled={clearPassword} onChange={(event) => setPassword(event.target.value)} placeholder={source !== "new" && source?.passwordConfigured ? t("dataSources.passwordKeep") : ""} autoComplete="new-password" /></label>
       {source !== "new" && source?.passwordConfigured && <label className="check-field field-wide"><input type="checkbox" checked={clearPassword} onChange={(event) => { setClearPassword(event.target.checked); if (event.target.checked) setPassword(""); }} />{t("dataSources.clearPassword")}</label>}
       <label className="check-field field-wide"><input type="checkbox" checked={config.ssl} onChange={(event) => patch("ssl", event.target.checked)} />{t("dataSources.useSsl")}</label>
       <label className="check-field field-wide"><input type="checkbox" checked={config.sslRejectUnauthorized !== false} onChange={(event) => patch("sslRejectUnauthorized", event.target.checked)} />{t("dataSources.verifyTls")}</label>
@@ -203,7 +203,6 @@ export function DataSourceDrawer({ projectId, source, onClose, onSaved }: { proj
       <NumberField label={t("dataSources.maxRows")} value={config.maxRows} onChange={(value) => patch("maxRows", value)} />
       <NumberField label={t("dataSources.maxBytes")} value={config.maxResultBytes} onChange={(value) => patch("maxResultBytes", value)} />
     </div>
-    <p className="form-note">{t("dataSources.passwordNote")}</p>
   </Drawer>;
 }
 

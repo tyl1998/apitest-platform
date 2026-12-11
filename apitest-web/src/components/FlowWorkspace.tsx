@@ -13,7 +13,7 @@ import { usePageContext } from "../hooks/usePageContext";
 import { variableOptions } from "../lib/flowVariables";
 import { useNavGuardStore } from "../stores/navGuardStore";
 import { useProjectStore } from "../stores/projectStore";
-import { Empty, Method, Tip, toRunStatus, type RunStatus } from "../ui";
+import { Empty, HelpTip, Method, Tip, toRunStatus, type RunStatus } from "../ui";
 import { VersionHistoryDrawer } from "./VersionHistoryDrawer";
 import { DEFAULT_SCRIPT_NODE_TEMPLATE, FlowNodeDrawer } from "./FlowNodeDrawer";
 import { FlowRunDrawer } from "./FlowRunDrawer";
@@ -1080,6 +1080,7 @@ function FlowCanvas() {
             {selectMode ? <MousePointer2 size={14} /> : <Hand size={14} />}
           </button>
         </div>}
+        <HelpTip text={viewMode === "canvas" ? t("flows.canvasHint") : t("flows.listHint")} />
           <IconButton icon={<Undo2 size={15} />} label={t("action.undo")} disabled={!historyDepth.past} onClick={undo} />
           <IconButton icon={<Redo2 size={15} />} label={t("action.redo")} disabled={!historyDepth.future} onClick={redo} />
           {canWrite && <IconButton icon={<History size={15} />} label={t("version.history")} onClick={() => setChangeHistoryOpen(true)} />}
@@ -1094,13 +1095,7 @@ function FlowCanvas() {
       </div>
     </div>
 
-    {/* A cycle has no runnable order, so it is reported on the canvas rather
-        than at save time, where it would arrive too late to act on. */}
     {planError && <div className="bulk-bar flow-warning"><strong className="text-fail">{planError}</strong></div>}
-    {/* 操作提示按视图给：画布讲框选与出口圆点，列表讲拖动换位（不写出来没人会试）。 */}
-    {viewMode === "canvas"
-      ? <p className="flow-canvas-hint">{t("flows.canvasHint")}</p>
-      : <p className="flow-canvas-hint">{t("flows.listHint")}</p>}
 
     {run && <div className="flow-run-bar">
       <RunStatusTag status={busy ? (run.status === "queued" ? "queued" : "running") : toRunStatus(run.status)} />
@@ -1350,7 +1345,7 @@ function FlowCanvas() {
     </Modal>
 
     <Modal
-      title={t("flows.variablesTitle")}
+      title={<span>{t("flows.variablesTitle")} <HelpTip text={t("flows.variablesHint")} /></span>}
       open={variablesOpen}
       onCancel={() => setVariablesOpen(false)}
       onOk={() => setVariablesOpen(false)}
@@ -1358,12 +1353,6 @@ function FlowCanvas() {
       cancelText={t("action.cancel")}
       width={640}
     >
-      {/* Seed values for the first step, and the stand-in a single-step debug
-          uses in place of an upstream step's output. */}
-      <p className="form-note">{t("flows.variablesHint")}</p>
-      {/* Step extracts are deliberately absent from this picker: a seed value is
-          read before anything has run, so offering an upstream step's output
-          would offer something guaranteed to be empty at that moment. */}
       <div className="kv-head">
         <span className="label">{t("variables.insert")}</span>
         <VariablePicker

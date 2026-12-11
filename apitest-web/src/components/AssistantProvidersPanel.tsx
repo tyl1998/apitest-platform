@@ -1180,9 +1180,6 @@ export function AssistantProvidersPanel() {
       <button className="btn" onClick={() => setImportOpen(true)}>{t("assistantProviders.importAction")}</button>
     </div>
 
-    {/* 层级纪律：这里管平台的上游模板；每个用户在抽屉「设置」里自配凭据。 */}
-    <p className="form-note">{t("assistantProviders.hint")}</p>
-
     {/* 无默认 provider 的引导（边界 15 的系统侧）：用户第一次配置时没有预选项。 */}
     {!hasEnabledDefault && providers.length > 0 && <p className="form-error">{t("assistantProviders.noDefaultWarning")}</p>}
 

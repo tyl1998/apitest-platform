@@ -222,7 +222,7 @@ export function SuiteReports() {
   return <main className="content content-split">
     <PageToolbar>
     <div className="page-head">
-      <div><h1>{t("suiteReports.title")}</h1><p>{t("suiteReports.hint")}</p></div>
+      <div><h1>{t("suiteReports.title")}</h1></div>
     </div>
 
     <div className="filter-bar">

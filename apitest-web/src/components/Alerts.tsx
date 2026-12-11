@@ -7,7 +7,7 @@ import { api, type AlertComparator, type AlertMetric, type AlertRule, type Notif
 import { useCanWrite } from "../hooks/useMyRole";
 import { usePageContext } from "../hooks/usePageContext";
 import { useProjectStore } from "../stores/projectStore";
-import { Empty, PageToolbar } from "../ui";
+import { Empty, HelpTip, PageToolbar } from "../ui";
 import { IconButton } from "./IconButton";
 import { OwnerCell } from "./OwnerCell";
 
@@ -275,7 +275,7 @@ export function Alerts() {
   return <main className="content content-split">
     <PageToolbar>
     <div className="page-head">
-      <div><h1>{t("alerts.title")}</h1><p>{t("alerts.hint")}</p></div>
+      <div><h1>{t("alerts.title")}</h1></div>
       <div className="topbar-actions">
         {tab === "channels" && canWrite && <button className="btn btn-primary btn-with-icon" onClick={() => openChannel("new")}><Plus size={15} />{t("alerts.createChannel")}</button>}
         {tab === "rules" && canWrite && <button className="btn btn-primary btn-with-icon" onClick={() => openRule("new")}><Plus size={15} />{t("alerts.createRule")}</button>}
@@ -462,7 +462,7 @@ export function Alerts() {
         <input className="input mono" value={channelForm.url} onChange={(event) => setChannelForm({ ...channelForm, url: event.target.value })} placeholder="https://" spellCheck={false} />
       </label>
       <label className="field">
-        <span>{t("alerts.channelSecret")}</span>
+        <span>{t("alerts.channelSecret")} <HelpTip text={t("alerts.channelSecretHint")} /></span>
         <input
           className="input mono"
           type="password"
@@ -471,16 +471,14 @@ export function Alerts() {
           placeholder={channelEditing !== "new" && channelEditing?.secretConfigured ? t("dataSources.passwordKeep") : t("dataSources.noAuth")}
           spellCheck={false}
         />
-        <p className="form-note">{t("alerts.channelSecretHint")}</p>
       </label>
       {channelEditing !== "new" && channelEditing?.secretConfigured && <label className="check-field">
         <input type="checkbox" checked={channelForm.clearSecret} onChange={(event) => setChannelForm({ ...channelForm, clearSecret: event.target.checked })} />
         {t("alerts.channelSecretClear")}
       </label>}
       <label className="field">
-        <span>{t("alerts.channelPrefix")}</span>
+        <span>{t("alerts.channelPrefix")} <HelpTip text={t("alerts.channelPrefixHint")} /></span>
         <input className="input" value={channelForm.templatePrefix} onChange={(event) => setChannelForm({ ...channelForm, templatePrefix: event.target.value })} />
-        <p className="form-note">{t("alerts.channelPrefixHint")}</p>
       </label>
       <label className="check-field">
         <input type="checkbox" checked={channelForm.enabled} onChange={(event) => setChannelForm({ ...channelForm, enabled: event.target.checked })} />
@@ -533,9 +531,8 @@ export function Alerts() {
         <input className="input mono" value={ruleForm.windowMinutes} onChange={(event) => setRuleForm({ ...ruleForm, windowMinutes: event.target.value })} inputMode="numeric" />
       </label>}
       <label className="field">
-        <span>{t("alerts.ruleCooldown")}</span>
+        <span>{t("alerts.ruleCooldown")} <HelpTip text={t("alerts.ruleCooldownHint")} /></span>
         <input className="input mono" value={ruleForm.cooldownSeconds} onChange={(event) => setRuleForm({ ...ruleForm, cooldownSeconds: event.target.value })} inputMode="numeric" />
-        <p className="form-note">{t("alerts.ruleCooldownHint")}</p>
       </label>
       <label className="field">
         <span>{t("alerts.ruleChannels")}</span>

@@ -6,7 +6,7 @@ import { Copy, Plus, Trash2 } from "lucide-react";
 import { api, configuredApiBaseUrl, type GitCredential, type IngestToken, type Repository } from "../api";
 import { useCanWrite } from "../hooks/useMyRole";
 import { useProjectStore } from "../stores/projectStore";
-import { Empty, PageToolbar } from "../ui";
+import { Empty, HelpTip, PageToolbar } from "../ui";
 import { CopyButton, writeClipboard } from "./CopyButton";
 import { GitCredentialModal } from "./GitCredentialModal";
 import { IconButton } from "./IconButton";
@@ -166,13 +166,12 @@ export function RepoCredentials() {
     {/* ── 一、Git 拉取凭据（给平台的 Runner） ─────────────────────────────── */}
     <section className="panel">
       <div className="panel-head">
-        <strong>{t("repoCases.gitCredentials")}</strong>
+        <strong>{t("repoCases.gitCredentials")} <HelpTip text={t("repoCases.gitCredentialsHint")} /></strong>
         {canWrite && <button className="btn btn-with-icon" onClick={() => setCredentialEditing("new")}>
           <Plus size={14} />{t("repoCases.credentialCreate")}
         </button>}
       </div>
       <div className="panel-body">
-        <p className="form-note">{t("repoCases.gitCredentialsHint")}</p>
         {credentials.length ? <table className="grid">
           <thead><tr>
             <th>{t("repoCases.credentialName")}</th>
@@ -198,11 +197,9 @@ export function RepoCredentials() {
       </div>
     </section>
 
-    {/* ── 二、上报 Token（给 SDK）+ 三步接入 ──────────────────────────────── */}
     <section className="panel">
-      <div className="panel-head"><strong>{t("repoCases.tokens")}</strong></div>
+      <div className="panel-head"><strong>{t("repoCases.tokens")} <HelpTip text={t("repoCases.tokensPurpose")} /></strong></div>
       <div className="panel-body">
-        <p className="form-note">{t("repoCases.tokensPurpose")}</p>
         {/* 同 commit 折行口径（迁移 045）：接入方最常见的疑问是「正式/调试两个任务
             一起报会怎样」——答案在这一组里，凭据页是它该在的地方（Token 的语义页）。
             第三条里的入口名与 CiTaskEditor 的高级设置区块保持一致（勾选控件在

@@ -1392,7 +1392,7 @@ export type Dashboard = {
 
 /* avatarSeed / avatarNightmare（P9-6 人物生成器）：种子覆盖与 nightmare 物种
    开关都是可选键——未写 = 身份种子 users.id / 物种默认移出。 */
-export type Preferences = { theme: "light" | "dark" | "system"; language: "zh-CN" | "en"; restoreLastPage: boolean; avatarSeed?: string; avatarNightmare?: boolean };
+export type Preferences = { theme: "light" | "dark" | "forest"; language: "zh-CN" | "en"; restoreLastPage: boolean; avatarSeed?: string; avatarNightmare?: boolean };
 
 /* ---------------------------------------------------------------------------
  * P3：定时调度 / Webhook 触发 / 告警 / 报告（计划第六节）。

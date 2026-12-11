@@ -11,7 +11,7 @@
  * 卡片、不转发上游——密码不进消息流、不发 agent，改密走本人 JWT 的受控表单卡。
  */
 
-export type ThemeValue = "light" | "dark" | "system";
+export type ThemeValue = "light" | "dark" | "forest";
 export type LanguageValue = "zh-CN" | "en";
 
 /** `/打开` 的目标页：labelKey 走 i18n（导航同名键；Mock/MCP 导航本身就是字面量，
@@ -91,9 +91,9 @@ export type CommandParseResult =
   | { status: "unmatched" };
 
 const THEME_ALIASES: [ThemeValue, string[]][] = [
-  ["dark", ["深色", "暗色", "夜间", "dark", "d"]],
   ["light", ["浅色", "亮色", "白天", "light", "l"]],
-  ["system", ["系统", "跟随系统", "自动", "system", "auto", "s"]],
+  ["forest", ["松林绿", "松林", "森林绿", "绿色", "forest", "green", "f"]],
+  ["dark", ["深色", "暗色", "夜间", "dark", "d"]],
 ];
 
 const LANGUAGE_ALIASES: [LanguageValue, string[]][] = [

@@ -20,7 +20,7 @@ import { NestedStepList } from "./NestedStepList";
 import { PreRequestHookEditor } from "./PreRequestHookEditor";
 import { RunStatusTag } from "./RunStatusTag";
 import { VariableField } from "./VariableField";
-import { RESULT_DRAWER_WIDTH, toRunStatus } from "../ui";
+import { HelpTip, RESULT_DRAWER_WIDTH, toRunStatus } from "../ui";
 import { useThemeMode } from "../theme";
 import { DatabaseResult } from "./DatabaseResult";
 import { ScriptCodeEditor } from "./ScriptCodeEditor";
@@ -319,7 +319,7 @@ function RequestNodeDrawer({ projectId, flowId, node, nodes, edges, variables, e
           <input className="input" value={current.name} onChange={(event) => onChange({ ...current, name: event.target.value })} placeholder={t("flows.nodeNamePlaceholder")} />
         </label>
         <div className="field">
-          <span>{t("flows.nodeSource")}</span>
+          <span>{t("flows.nodeSource")} <HelpTip text={t("flows.snapshotNote")} /></span>
           <div className="flow-source">
             {/* A step is usually closer to an existing case than to a bare
                 endpoint, so both are first-class sources. */}
@@ -378,9 +378,6 @@ function RequestNodeDrawer({ projectId, flowId, node, nodes, edges, variables, e
           </div>
         </div>
       </div>
-      {/* Says plainly that picking a source copies it, so nobody expects a later
-          endpoint or case edit to reach a flow already built. */}
-      <p className="form-note">{t("flows.snapshotNote")}</p>
 
       <label className="field" style={{ marginTop: 12 }}>
         <span>{t("flows.onFailure")}</span>
@@ -392,21 +389,14 @@ function RequestNodeDrawer({ projectId, flowId, node, nodes, edges, variables, e
         />
       </label>
 
-      {/* P2-6: 请求并发。这个请求自己跑 N 次并发，提取按迭代序收集成数组——
-          并发只属于请求，所以只在请求抽屉里有这个字段。
-          上限由服务端说（P2-4.2）：N 枚令牌是一次凑齐的，所以「一次执行的并发预算」
-          就是这里的上限，而它是环境变量，写死必然与服务端不一致。 */}
-      <label className="field" style={{ marginTop: 12 }}>
-        <span>{t("flows.requestConcurrency")}</span>
-        <div className="form-grid" style={{ gridTemplateColumns: "120px 1fr", alignItems: "end", gap: 8 }}>
-          <input
-            className="input mono" type="number" min={1} max={concurrencyMax}
-            value={current.concurrency ?? 1}
-            onChange={(event) => onChange({ ...current, concurrency: Math.min(concurrencyMax, Math.max(1, Math.trunc(Number(event.target.value)) || 1)) })}
-            aria-label={t("flows.requestConcurrency")}
-          />
-          <span className="form-note" style={{ margin: 0 }}>{t("flows.requestConcurrencyHint", { max: concurrencyMax })}</span>
-        </div>
+      <label className="field" style={{ marginTop: 12, maxWidth: 180 }}>
+        <span>{t("flows.requestConcurrency")} <HelpTip text={t("flows.requestConcurrencyHint", { max: concurrencyMax })} /></span>
+        <input
+          className="input mono" type="number" min={1} max={concurrencyMax}
+          value={current.concurrency ?? 1}
+          onChange={(event) => onChange({ ...current, concurrency: Math.min(concurrencyMax, Math.max(1, Math.trunc(Number(event.target.value)) || 1)) })}
+          aria-label={t("flows.requestConcurrency")}
+        />
       </label>
 
       <div className="tabs" role="tablist" style={{ paddingInline: 0, marginTop: 16 }}>
@@ -466,9 +456,7 @@ function RequestNodeDrawer({ projectId, flowId, node, nodes, edges, variables, e
       </div>}
 
       {tab === "post" && <div style={{ marginTop: 12 }}>
-        <h3 className="subhead">{t("flows.simpleExtracts")}</h3>
-        {/* The only channel between steps, so it says what it is for. */}
-        <p className="form-note">{t("flows.extractsHint")}</p>
+        <h3 className="subhead">{t("flows.simpleExtracts")} <HelpTip text={!mine ? `${t("flows.extractsHint")} ${t("flows.quickExtractNeedsRun")}` : t("flows.extractsHint")} /></h3>
         {current.extracts.map((extract, index) => {
           /* Matched by name: the result carries the name it was declared with,
              which survives a row being reordered between runs. */
@@ -522,10 +510,6 @@ function RequestNodeDrawer({ projectId, flowId, node, nodes, edges, variables, e
         <button className="btn btn-with-icon" style={{ marginTop: 8 }} onClick={() => onChange({ ...current, extracts: [...current.extracts, { name: "", from: "body", path: "" }] })}>
           <Plus size={14} />{t("flows.addExtract")}
         </button>
-        {/* Bulk "pick from response" used to sit here as a second button doing
-            the same job as the per-row picker, one column to the left. One way
-            to do it: add a row, then pick into that row. */}
-        {!mine && <p className="form-note">{t("flows.quickExtractNeedsRun")}</p>}
         <h3 className="subhead" style={{ marginTop: 20 }}>{t("responseScripts.title")}</h3>
         <ResponseScriptEditor
           projectId={projectId}
@@ -751,22 +735,20 @@ function DatabaseNodeDrawer({ projectId, flowId, node, nodes, edges, variables, 
       {tab === "database" && <div className="database-node-editor">
         <div className="form-grid">
            <label className="field"><span>{t("dataSources.title")}</span><Select value={node.dataSourceId || undefined} onChange={(dataSourceId) => changeDataSource(dataSourceId)} options={dataSources.map((item) => ({ value: item.id, label: item.name }))} placeholder={t("flows.pickDataSource")} showSearch optionFilterProp="label" style={{ width: "100%" }} /></label>
-          <label className="field"><span>{isOperationSource ? t("flows.operationSource") : t("flows.sqlSource")}</span><Select value={node.sqlDefinitionId ?? "inline"} onChange={(value) => void selectDefinition(value === "inline" ? undefined : value)} options={[{ value: "inline", label: isOperationSource ? t("flows.inlineOperation") : t("flows.inlineSql") }, ...definitions.map((item) => ({ value: item.id, label: item.name }))]} style={{ width: "100%" }} /></label>
+          <label className="field"><span>{isOperationSource ? t("flows.operationSource") : t("flows.sqlSource")}{node.sqlDefinitionId && <HelpTip text={t("flows.namedSqlSnapshotNote")} />}</span><Select value={node.sqlDefinitionId ?? "inline"} onChange={(value) => void selectDefinition(value === "inline" ? undefined : value)} options={[{ value: "inline", label: isOperationSource ? t("flows.inlineOperation") : t("flows.inlineSql") }, ...definitions.map((item) => ({ value: item.id, label: item.name }))]} style={{ width: "100%" }} /></label>
           {!node.sqlDefinitionId && !isOperationSource && <label className="field"><span>{t("dataSources.statementType")}</span><Select value={node.statementType} onChange={(statementType) => change({ statementType })} options={[{ value: "query", label: t("dataSources.query") }, { value: "command", label: t("dataSources.command") }]} style={{ width: "100%" }} /></label>}
         </div>
         {!node.sqlDefinitionId && (isOperationSource ? <div>
-          <div className="section-toolbar compact"><h3 className="subhead">{t("flows.operation")}</h3><Select<string> value={operationLabelFromText(operationText)} placeholder={t("flows.opTemplate")} onChange={(label) => { const picked = operationTemplates(selectedSource?.type).find((tpl) => tpl.label === label); if (picked) patchOperationText(formatOperation(picked.operation)); }} options={operationTemplates(selectedSource?.type).map((tpl) => ({ value: tpl.label, label: tpl.label }))} style={{ width: 200 }} /></div>
+          <div className="section-toolbar compact"><h3 className="subhead">{t("flows.operation")} <HelpTip text={t("flows.operationHint")} /></h3><Select<string> value={operationLabelFromText(operationText)} placeholder={t("flows.opTemplate")} onChange={(label) => { const picked = operationTemplates(selectedSource?.type).find((tpl) => tpl.label === label); if (picked) patchOperationText(formatOperation(picked.operation)); }} options={operationTemplates(selectedSource?.type).map((tpl) => ({ value: tpl.label, label: tpl.label }))} style={{ width: 200 }} /></div>
           <div className="script-code sql-editor"><Editor height="220px" language="json" theme={mode === "dark" ? "vs-dark" : "light"} value={operationText} onChange={(text) => patchOperationText(text ?? "")} options={{ minimap: { enabled: false }, fontSize: 12, fontFamily: "'JetBrains Mono', monospace", scrollBeyondLastLine: false, automaticLayout: true }} /></div>
-          <p className="form-note">{t("flows.operationHint")}</p>
         </div> : <div className="script-code sql-editor"><Editor height="220px" language="sql" theme={mode === "dark" ? "vs-dark" : "light"} value={node.sql ?? ""} onChange={(sql) => change({ sql: sql ?? "" })} options={{ minimap: { enabled: false }, fontSize: 12, fontFamily: "'JetBrains Mono', monospace", scrollBeyondLastLine: false, automaticLayout: true }} /></div>)}
-        {node.sqlDefinitionId && <p className="form-note">{t("flows.namedSqlSnapshotNote")}</p>}
         <KeyValueEditor pairs={parameters} onChange={changeParameters} keyPlaceholder="userId" valuePlaceholder="{{userId}}" title={t("flows.parameterBindings")} hint={t("flows.parameterBindingsHint")} variableOptions={variableChoices} />
       </div>}
 
-      {tab === "assertions" && <div style={{ marginTop: 12 }}><p className="form-note">{t("flows.databaseAssertionHint")}</p><AssertionEditor projectId={projectId} assertions={node.assertions} onChange={(assertions: Assertion[]) => change({ assertions })} results={dbOutput?.assertionResults} responseBody={resultBody} environmentId={environmentId} variables={variables} /></div>}
+      {tab === "assertions" && <div style={{ marginTop: 12 }}><AssertionEditor projectId={projectId} assertions={node.assertions} onChange={(assertions: Assertion[]) => change({ assertions })} results={dbOutput?.assertionResults} responseBody={resultBody} environmentId={environmentId} variables={variables} /></div>}
 
       {tab === "extracts" && <div style={{ marginTop: 12 }}>
-        <p className="form-note">{t("flows.databaseExtractHint")}</p>
+        <h3 className="subhead">{t("flows.simpleExtracts")} <HelpTip text={t("flows.databaseExtractHint")} /></h3>
         {node.extracts.map((extract, index) => {
           const outcome = dbOutput?.extractResults?.find((item) => item.name === extract.name);
           return <div className="extract-row" key={index}><div className="extract-fields"><input className="input mono" value={extract.name} onChange={(event) => change({ extracts: node.extracts.map((item, at) => at === index ? { ...item, name: event.target.value } : item) })} placeholder="recordId" /><input className="input mono" value={extract.path ?? ""} onChange={(event) => change({ extracts: node.extracts.map((item, at) => at === index ? { ...item, from: "body", path: event.target.value } : item) })} placeholder="$.rows[0].id" /><IconButton icon={<Crosshair size={14} />} label={t("assertions.pick")} disabled={!resultBody} onClick={() => setPickExtract(index)} /><IconButton icon={<Trash2 size={14} />} label={t("action.delete")} tone="danger" onClick={() => change({ extracts: node.extracts.filter((_, at) => at !== index) })} /></div>{outcome && <p className={outcome.ok ? "extract-verdict is-ok mono" : "extract-verdict is-fail mono"}>{outcome.ok ? `= ${outcome.value}` : outcome.reason}</p>}</div>;
@@ -890,15 +872,13 @@ function ScriptNodeDrawer({ projectId, flowId, node, variables, evidence, onChan
   const output = result?.output as { logs?: string[]; debug?: { label: string; value: string }[]; checks?: { label: string; passed: boolean; message?: string }[]; returned?: string; variables?: Record<string, string> } | undefined;
 
   return <>
-    <Drawer title={t("flows.nodeTitle")} open onClose={onClose} width={760} extra={<NodeDrawerActions running={running} onRun={() => void runNode()} onDelete={onDelete} />}>
+    <Drawer title={<span>{t("flows.nodeTitle")} <HelpTip text={t("flows.scriptNodeBrief")} /></span>} open onClose={onClose} width={760} extra={<NodeDrawerActions running={running} onRun={() => void runNode()} onDelete={onDelete} />}>
       <div className="form-grid">
         <label className="field"><span>{t("flows.nodeName")}</span><input className="input" value={node.name} onChange={(event) => patch({ name: event.target.value })} placeholder={t("flows.scriptNodeNamePlaceholder")} /></label>
         <label className="field"><span>{t("flows.onFailure")}</span><Select value={node.onFailure} onChange={(onFailure) => patch({ onFailure })} options={[{ value: "stop", label: t("flows.failureStop") }, { value: "continue", label: t("flows.failureContinue") }]} style={{ width: "100%" }} /></label>
       </div>
 
-      <p className="form-note" style={{ marginTop: 12 }}>{t("flows.scriptNodeBrief")}</p>
-
-      <div className="script-toolbar">
+      <div className="script-toolbar" style={{ marginTop: 12 }}>
         <Select
           value={following ? node.script?.scriptId : ""}
           onChange={(id) => {
@@ -1034,10 +1014,9 @@ function ConditionNodeDrawer({ projectId, flowId, node, nodes, edges, variables,
     </div>
 
     <div className="condition-group-head">
-      <span>{t("flows.conditionCombine")}</span>
+      <span>{t("flows.conditionCombine")} <HelpTip text={t("flows.conditionBrief")} /></span>
       <Select value={node.condition.mode} onChange={(mode) => patchCondition({ mode })} options={[{ value: "all", label: t("flows.conditionAll") }, { value: "any", label: t("flows.conditionAny") }]} style={{ width: 220 }} />
     </div>
-    <p className="form-note">{t("flows.conditionBrief")}</p>
     <div className="condition-rules">
       {node.condition.rules.map((rule, index) => <div className="condition-rule" key={index}>
         <span className="mono muted condition-rule-number">{index + 1}</span>

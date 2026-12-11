@@ -3,6 +3,7 @@ import { Modal, Select, message } from "antd";
 import { useTranslation } from "react-i18next";
 import { api, type GitCredential } from "../api";
 import { useCanWrite } from "../hooks/useMyRole";
+import { HelpTip } from "../ui";
 import { apiMessage } from "./DataSourceList";
 
 /**
@@ -84,7 +85,7 @@ export function GitCredentialModal({ projectId, editing, onClose, onSaved }: {
           autoFocus
         />
       </label>
-      <label className="field field-wide"><span>{t("repoCases.credentialMethod")}</span>
+      <label className="field field-wide"><span>{t("repoCases.credentialMethod")} <HelpTip text={t(method === "https_token" ? "repoCases.credentialHttpsHint" : "repoCases.credentialSshHint")} /></span>
         <Select
           value={method}
           onChange={(value) => setMethod(value)}
@@ -96,11 +97,7 @@ export function GitCredentialModal({ projectId, editing, onClose, onSaved }: {
         />
       </label>
     </div>
-    {/* HTTPS token 是更该推荐的那一种（边界 11）：可以精确到单仓库只读、可以随时
-        吊销、不需要在 Runner 机器上配 SSH。平台**无法**验证凭据是不是只读，所以
-        这句要求必须写出来，而不是假设用户知道。 */}
-    <p className="form-note">{t(method === "https_token" ? "repoCases.credentialHttpsHint" : "repoCases.credentialSshHint")}</p>
-    <label className="field field-wide"><span>{t("repoCases.credentialValue")}</span>
+    <label className="field field-wide" style={{ marginTop: 12 }}><span>{t("repoCases.credentialValue")} <HelpTip text={t("repoCases.credentialWriteOnly")} /></span>
       <textarea
         className="input kv-text"
         style={{ minHeight: method === "ssh_key" ? 160 : 60 }}
@@ -112,6 +109,5 @@ export function GitCredentialModal({ projectId, editing, onClose, onSaved }: {
           : method === "ssh_key" ? "-----BEGIN OPENSSH PRIVATE KEY-----" : "glpat-…"}
       />
     </label>
-    <p className="form-note">{t("repoCases.credentialWriteOnly")}</p>
   </Modal>;
 }

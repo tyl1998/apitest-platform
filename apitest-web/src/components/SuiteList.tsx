@@ -8,7 +8,7 @@ import { useDebounced } from "../hooks/useDebounced";
 import { useExecutionStream } from "../hooks/useExecutionStream";
 import { useCanWrite } from "../hooks/useMyRole";
 import { useProjectStore } from "../stores/projectStore";
-import { Empty, PageToolbar, toRunStatus } from "../ui";
+import { Empty, HelpTip, PageToolbar, toRunStatus } from "../ui";
 import { IconButton } from "./IconButton";
 import { OwnerCell } from "./OwnerCell";
 import { RunStatusTag } from "./RunStatusTag";
@@ -160,7 +160,7 @@ export function SuiteList() {
   return <main className="content content-split">
     <PageToolbar>
     <div className="page-head">
-      <div><h1>{t("suites.title")}</h1><p>{t("suites.hint")}</p></div>
+      <div><h1>{t("suites.title")}</h1></div>
       <div className="topbar-actions">
         {canWrite && <button className="btn btn-primary btn-with-icon" onClick={() => setCreating(true)}>
           <Plus size={15} />{t("suites.createTitle")}
@@ -261,7 +261,7 @@ export function SuiteList() {
         <input className="input" value={name} autoFocus onChange={(event) => setName(event.target.value)} placeholder={t("suites.namePlaceholder")} />
       </label>
       <label className="field">
-        <span>{t("suites.selection")}</span>
+        <span>{t("suites.selection")} <HelpTip text={selectionType === "manual" ? t("suites.selectionHintManual") : selectionType === "tag" ? t("suites.selectionHintTag") : t("suites.selectionHintAll")} /></span>
         <Select
           value={selectionType}
           onChange={setSelectionType}
@@ -273,9 +273,6 @@ export function SuiteList() {
           style={{ width: "100%" }}
         />
       </label>
-      <p className="form-note">
-        {selectionType === "manual" ? t("suites.selectionHintManual") : selectionType === "tag" ? t("suites.selectionHintTag") : t("suites.selectionHintAll")}
-      </p>
     </Modal>
 
     {/* 与配置页同一个运行弹窗：弹窗标题带上套件名，说清这次要跑的是哪一行。 */}

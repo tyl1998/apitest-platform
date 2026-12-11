@@ -2,13 +2,13 @@ import { useEffect, useState } from "react";
 import { Form, Input, Modal, Pagination, Select, Switch, message } from "antd";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Folder, LayoutDashboard, Settings, type LucideIcon } from "lucide-react";
+import { Activity, ArrowRight, CheckCircle2, FileText, Folder, FolderGit2, Globe, Layers, LayoutDashboard, ListChecks, Pencil, Plug, Plus, RefreshCw, Settings, ShieldAlert, Target, Trash2, Workflow, type LucideIcon } from "lucide-react";
 import { api, isStatsTimeoutError, type Preferences, type ProjectMetric, type StatsFailures, type StatsOverview, type StatsProjectMetric, type StatsProjectRow, type StatsTrendBucket, type WorkerFleet, type WorkerMode } from "../api";
 import { useDebounced } from "../hooks/useDebounced";
 import { useRecordLastPage } from "../hooks/useRecordLastPage";
 import { useAuthStore } from "../stores/authStore";
-import type { ModePreference } from "../theme";
-import { Delta, Empty, Readout, Status } from "../ui";
+import { normalizeThemeMode, type ModePreference } from "../theme";
+import { Delta, Empty, HelpTip, Readout, Status, ThemeQuickSwitch } from "../ui";
 import { Donut, LineChart, Sparkline, StackedBars } from "./charts";
 import { RunnerPoolPanel } from "./RunnerPoolPanel";
 import { AssistantProvidersPanel } from "./AssistantProvidersPanel";
@@ -73,6 +73,7 @@ export function GlobalApp({ page, themePreference, onThemeChange }: { page: Glob
             助手的抽屉头，与通知/换形象/主题/语言同排）。留下的只有助手入口槽位
             ——AssistantDock 的头像按钮 portal 进来（未读徽标也在这）。 */}
         <div className="topbar-actions">
+          <ThemeQuickSwitch />
           <span id="assistant-topbar-slot" className="assistant-topbar-slot" />
         </div>
       </header>
@@ -173,7 +174,12 @@ function DashboardPage() {
     let alive = true;
     setBuckets(undefined); setTrendState("loading");
     void api.statsTrend({ days: 30, scope: "all", ...(project ? { projectIds: [project.id] } : {}) })
-      .then((result) => { if (alive && result.metric === "execution_trend") setBuckets(result.buckets); })
+      .then((result) => {
+        if (alive) {
+          if (result.metric === "execution_trend") setBuckets(result.buckets);
+          setTrendState(undefined);
+        }
+      })
       .catch((error) => { if (alive) setTrendState(isStatsTimeoutError(error) ? "timeout" : "error"); });
     return () => { alive = false; };
   }, [scopeReady, project, revision]);
@@ -288,7 +294,7 @@ function DashboardPage() {
   return <>
     <div className="page-card-toolbar">
     <div className="page-head">
-      <div><h1>{t("dashboard.title")}</h1><p>{t("dashboard.hint")}</p></div>
+      <div><h1>{t("dashboard.title")} <HelpTip text={t("dashboard.trendNote")} /></h1></div>
       <div className="topbar-actions">
         <Select
           value={project?.id}
@@ -301,30 +307,26 @@ function DashboardPage() {
           showSearch
           optionFilterProp="label"
           options={(projectOptions ?? []).map((each) => ({ value: each.id, label: each.name }))}
-          style={{ width: 200 }}
+          style={{ width: 210 }}
         />
-        {/* filtered 与 project 同真同假（filtered 就是 Boolean(project) 的别名），双重
-            判断只为让 TS 收窄——按钮里要取 project.id。 */}
         {filtered && project && <button className="btn" onClick={() => navigate(`/projects/${project.id}/trends`)}>{t("dashboard.enterTrends")}</button>}
-        <button className="btn" onClick={() => setRevision((current) => current + 1)}>{t("trends.refresh")}</button>
+        <button className="btn" onClick={() => setRevision((current) => current + 1)}><RefreshCw size={13} />{t("trends.refresh")}</button>
       </div>
     </div>
-    {filtered && <p className="form-note">{t("dashboard.filteredHint")}</p>}
     </div>
 
     <div className="page-card-body">
     {overviewState === "timeout" && <Empty title={t("trends.timeoutTitle")} hint={t("trends.timeoutHint")} action={<button className="btn" onClick={() => setRevision((current) => current + 1)}>{t("trends.refresh")}</button>} />}
     {overviewState === "error" && <p className="form-error">{t("dashboard.loadFailed")}</p>}
-    {overviewState === "loading" && <p className="muted">{t("filter.searching")}</p>}
+    {overviewState === "loading" && <p className="muted">{t("common.loading")}</p>}
 
     {overview && <>
-      {/* 执行面读数（窗口 30d）：量/率 + 三个覆盖率；通过率的形状由下面的图承担，
-          读数不再叠 sparkline。选定项目时全部可下钻（悬浮弹分边面板）；执行量与
-          失败量整卡直点（全部父执行 / status=failed——失败数字的语义即失败）。 */}
+      <div className="stats-section-label">执行健康 · 近 30 天</div>
       <div className="readouts">
         <Readout
           label={t("trends.readoutExecutions")}
           value={overview.executions.total}
+          icon={<Activity size={13} />}
           onClick={filtered ? () => navigate(reportUrl()) : undefined}
           extra={<Delta value={overview.delta.executions} tip={deltaTip} />}
         />
@@ -332,6 +334,9 @@ function DashboardPage() {
           label={t("dashboard.passRate")}
           value={overview.executions.passRate === null ? "—" : overview.executions.passRate.toFixed(1)}
           unit={overview.executions.passRate === null ? undefined : "%"}
+          tone={overview.executions.passRate !== null ? (overview.executions.passRate >= 85 ? "pass" : overview.executions.passRate < 60 ? "fail" : undefined) : undefined}
+          progress={overview.executions.passRate}
+          icon={<CheckCircle2 size={13} />}
           tip={t("trends.passRateTip.all")}
           drill={passRateDrill}
           extra={<Delta value={overview.delta.passRate} kind="pp" goodWhenUp tip={deltaTip} />}
@@ -339,17 +344,17 @@ function DashboardPage() {
         <Readout
           label={t("trends.readoutFailed")}
           value={overview.executions.failedCount}
+          tone={overview.executions.failedCount > 0 ? "fail" : undefined}
+          icon={<ShieldAlert size={13} />}
           onClick={filtered ? () => navigate(reportUrl("failed")) : undefined}
           extra={<Delta value={overview.delta.failed} goodWhenUp={false} tip={deltaTip} />}
         />
-        {/* 三个覆盖率带分子分母（验收六轮①：读数单给 68.1% 看不出「总量」——分母是
-            多大、离 100% 差多少行，是这些百分比的另一半事实）。接口/自动化覆盖的
-            口径同资产面存量；归因覆盖率的分母是 30d 窗口内失败目标数。选定项目时
-            悬浮面板分边可点（已覆盖/未覆盖各去各的列表）。 */}
         <Readout
           label={t("dashboard.coverageRate")}
           value={overview.assets.coverageRate === null ? "—" : overview.assets.coverageRate.toFixed(1)}
           unit={overview.assets.coverageRate === null ? undefined : "%"}
+          progress={overview.assets.coverageRate}
+          icon={<Target size={13} />}
           tip={t("dashboard.coverageFractionTip", { covered: overview.assets.coveredEndpointTotal, total: overview.assets.endpointTotal })}
           drill={coverageDrill}
           extra={<span className="delta">{overview.assets.coveredEndpointTotal}/{overview.assets.endpointTotal}</span>}
@@ -358,6 +363,7 @@ function DashboardPage() {
           label={t("dashboard.automationRate")}
           value={overview.assets.automationRate === null ? "—" : overview.assets.automationRate.toFixed(1)}
           unit={overview.assets.automationRate === null ? undefined : "%"}
+          progress={overview.assets.automationRate}
           tip={t("dashboard.automationFractionTip", { automated: overview.assets.specAutomatedTotal, total: overview.assets.specReviewedTotal })}
           drill={automationDrill}
           extra={<span className="delta">{overview.assets.specAutomatedTotal}/{overview.assets.specReviewedTotal}</span>}
@@ -366,137 +372,123 @@ function DashboardPage() {
           label={t("trends.readoutAttribution")}
           value={overview.attribution.coverageRate === null ? "—" : overview.attribution.coverageRate.toFixed(1)}
           unit={overview.attribution.coverageRate === null ? undefined : "%"}
+          progress={overview.attribution.coverageRate}
           tip={t("trends.attributionTip")}
           drill={attributionDrill}
-          extra={overview.attribution.failedTargets > 0 && <Delta value={overview.delta.attributionCoverageRate} kind="pp" goodWhenUp tip={deltaTip} />}
+          extra={overview.attribution.failedTargets > 0
+            ? <span className="delta">{overview.attribution.attributed}/{overview.attribution.failedTargets}</span>
+            : undefined}
         />
-        {/* 归因的分子分母带在标签位（extra 已让给 delta；分母 0 时整行不渲染）。
-            已归因失败整卡直点（报告列表已归因筛选——与上面归因覆盖率的「已归因」边
-            同一落点，这格本来就是那个数字）。 */}
-        {overview.attribution.failedTargets > 0 && <Readout
-          label={t("dashboard.attributionFraction")}
-          value={overview.attribution.attributed}
-          tip={t("trends.attributionTip")}
-          onClick={filtered ? () => navigate(`/projects/${project!.id}/suite-reports?attribution=__attributed__`) : undefined}
-          extra={<span className="delta">{overview.attribution.unattributed > 0 ? t("dashboard.attributionRemain", { count: overview.attribution.unattributed }) : undefined}</span>}
-        />}
       </div>
-      {/* 资产面六卡（①：census 事实格升卡片）。选定项目时整卡可点进对应的资产列表
-          （口径注脚在 tip；仓库用例默认 active 与统计口径一致）。 */}
+
+      <div className="stats-section-label">测试资产存量</div>
       <div className="readouts">
         <Readout
           label={t("dashboard.assetEndpointTotal")}
           value={overview.assets.endpointTotal}
+          icon={<Plug size={13} />}
           onClick={filtered ? () => navigate(`/projects/${project!.id}/endpoints`) : undefined}
           extra={endpointSpark && <Sparkline values={endpointSpark} ariaLabel={t("dashboard.endpointSparkline")} />}
         />
-        <Readout label={t("dashboard.assetCaseTotal")} value={overview.assets.caseTotal} onClick={filtered ? () => navigate(`/projects/${project!.id}/endpoints?coverage=covered`) : undefined} />
-        <Readout label={t("dashboard.assetFlowTotal")} value={overview.assets.flowTotal} onClick={filtered ? () => navigate(`/projects/${project!.id}/flows`) : undefined} />
-        <Readout label={t("dashboard.assetSuiteTotal")} value={overview.assets.suiteTotal} onClick={filtered ? () => navigate(`/projects/${project!.id}/suites`) : undefined} />
-        <Readout label={t("dashboard.assetRepoCaseTotal")} value={overview.assets.repoCaseTotal} onClick={filtered ? () => navigate(`/projects/${project!.id}/repo/tree`) : undefined} />
-        <Readout label={t("dashboard.assetSpecTotal")} value={overview.assets.specCaseTotal} onClick={filtered ? () => navigate(`/projects/${project!.id}/spec-cases`) : undefined} />
+        <Readout label={t("dashboard.assetCaseTotal")} value={overview.assets.caseTotal} icon={<ListChecks size={13} />} onClick={filtered ? () => navigate(`/projects/${project!.id}/endpoints?coverage=covered`) : undefined} />
+        <Readout label={t("dashboard.assetFlowTotal")} value={overview.assets.flowTotal} icon={<Workflow size={13} />} onClick={filtered ? () => navigate(`/projects/${project!.id}/flows`) : undefined} />
+        <Readout label={t("dashboard.assetSuiteTotal")} value={overview.assets.suiteTotal} icon={<Layers size={13} />} onClick={filtered ? () => navigate(`/projects/${project!.id}/suites`) : undefined} />
+        <Readout label={t("dashboard.assetRepoCaseTotal")} value={overview.assets.repoCaseTotal} icon={<FolderGit2 size={13} />} onClick={filtered ? () => navigate(`/projects/${project!.id}/repo/tree`) : undefined} />
+        <Readout label={t("dashboard.assetSpecTotal")} value={overview.assets.specCaseTotal} icon={<FileText size={13} />} onClick={filtered ? () => navigate(`/projects/${project!.id}/spec-cases`) : undefined} />
       </div>
     </>}
 
-    {/* ── 趋势三张图（⑥）：与项目层数据统计同一套底座与空态语义 ── */}
+    {/* ── 趋势与归因 2×2 Bento 网格 ── */}
     {trendState === "timeout" && <Empty title={t("trends.timeoutTitle")} hint={t("trends.timeoutHint")} />}
     {trendState === "error" && <p className="form-error">{t("dashboard.loadFailed")}</p>}
-    {trendState === "loading" && <p className="muted">{t("filter.searching")}</p>}
-    {buckets && <>
-      <p className="form-note">{t("dashboard.trendNote")}{filtered ? ` ${t("dashboard.trendDrillNote")}` : ""}</p>
-      <section className="panel">
-        <div className="panel-head"><strong>{t("trends.passRateTitle")}</strong>
-          <ul className="chart-legend">
-            <li><span className="chart-key" style={{ background: "var(--pass)" }} />{t("suiteReports.passRate")}</li>
-          </ul>
-        </div>
-        <div className="panel-body">
-          {settled.length
-            ? <LineChart
-                buckets={buckets.map((bucket) => bucket.bucket)}
-                series={[{ values: buckets.map((bucket) => bucket.passRate), color: "var(--pass)", width: 1.8 }]}
-                labels={[t("suiteReports.passRate")]}
-                yMax={100}
-                yFormat={(value) => `${value}%`}
-                hourly={false}
-                yTicks={[0, 50, 100]}
-                onBucketClick={filtered ? drillBucket : undefined}
-                ariaLabel={t("trends.passRateTitle")}
-              />
-            : <p className="form-note">{t("trends.noData")}</p>}
-        </div>
-      </section>
+    {trendState === "loading" && <p className="muted">{t("common.loading")}</p>}
+    <div className="chart-bento">
+      {buckets && <>
+        <section className="panel">
+          <div className="panel-head">
+            <strong>{t("trends.passRateTitle")}{filtered && <HelpTip text={t("dashboard.trendDrillNote")} />}</strong>
+            <ul className="chart-legend">
+              <li><span className="chart-key" style={{ background: "var(--pass)" }} />{t("suiteReports.passRate")}</li>
+            </ul>
+          </div>
+          <div className="panel-body">
+            {settled.length
+              ? <LineChart
+                  buckets={buckets.map((bucket) => bucket.bucket)}
+                  series={[{ values: buckets.map((bucket) => bucket.passRate), color: "var(--pass)", width: 1.8 }]}
+                  labels={[t("suiteReports.passRate")]}
+                  yMax={100}
+                  yFormat={(value) => `${value}%`}
+                  hourly={false}
+                  yTicks={[0, 50, 100]}
+                  onBucketClick={filtered ? drillBucket : undefined}
+                  ariaLabel={t("trends.passRateTitle")}
+                />
+              : <p className="form-note">{t("trends.noData")}</p>}
+          </div>
+        </section>
+
+        <section className="panel">
+          <div className="panel-head"><strong>{t("trends.volumeTitle")}</strong>
+            <ul className="chart-legend">
+              <li><span className="chart-key" style={{ background: "var(--pass)" }} />{t("status.pass")}</li>
+              <li><span className="chart-key" style={{ background: "var(--fail)" }} />{t("status.fail")}</li>
+            </ul>
+          </div>
+          <div className="panel-body">
+            <StackedBars
+              buckets={buckets.map((bucket) => ({
+                bucket: bucket.bucket,
+                values: [bucket.successCount, bucket.failedCount],
+                total: bucket.total,
+              }))}
+              layers={[{ color: "var(--pass)" }, { color: "var(--fail)" }]}
+              labels={[t("status.pass"), t("status.fail")]}
+              hourly={false}
+              hourlyLabels={(count) => count <= 10}
+              onBucketClick={filtered ? drillBucket : undefined}
+              ariaLabel={t("trends.volumeTitle")}
+            />
+          </div>
+        </section>
+
+        <section className="panel">
+          <div className="panel-head"><strong>{t("trends.durationTitle")}</strong>
+            <ul className="chart-legend">
+              <li><span className="chart-key chart-key-line" style={{ background: "var(--ink)" }} />{t("trends.p50")}</li>
+              <li><span className="chart-key chart-key-line" style={{ background: "var(--ink-2)" }} />{t("trends.p90")}</li>
+              <li><span className="chart-key chart-key-line" style={{ background: "var(--ink-3)" }} />{t("trends.p99")}</li>
+            </ul>
+          </div>
+          <div className="panel-body">
+            {settled.some((bucket) => bucket.p50 !== null)
+              ? <LineChart
+                  buckets={buckets.map((bucket) => bucket.bucket)}
+                  series={[
+                    { values: buckets.map((bucket) => bucket.p50), color: "var(--ink)", width: 1.8 },
+                    { values: buckets.map((bucket) => bucket.p90), color: "var(--ink-2)" },
+                    { values: buckets.map((bucket) => bucket.p99), color: "var(--ink-3)", dash: "4 3" },
+                  ]}
+                  labels={[t("trends.p50"), t("trends.p90"), t("trends.p99")]}
+                  yMax={Math.max(1, ...buckets.map((bucket) => bucket.p99 ?? 0))}
+                  yFormat={(value) => (value >= 1000 ? `${(value / 1000).toFixed(0)}s` : `${Math.round(value)}ms`)}
+                  hourly={false}
+                  yTicks={[0, Math.round(Math.max(1, ...buckets.map((bucket) => bucket.p99 ?? 0)) / 2), Math.round(Math.max(1, ...buckets.map((bucket) => bucket.p99 ?? 0)))]}
+                  onBucketClick={filtered ? drillBucket : undefined}
+                  ariaLabel={t("trends.durationTitle")}
+                />
+              : <p className="form-note">{t("trends.noData")}</p>}
+          </div>
+        </section>
+      </>}
 
       <section className="panel">
-        <div className="panel-head"><strong>{t("trends.volumeTitle")}</strong>
-          <ul className="chart-legend">
-            <li><span className="chart-key" style={{ background: "var(--pass)" }} />{t("status.pass")}</li>
-            <li><span className="chart-key" style={{ background: "var(--fail)" }} />{t("status.fail")}</li>
-          </ul>
-        </div>
+        <div className="panel-head"><strong>{t("trends.attributionTitle")}</strong></div>
         <div className="panel-body">
-          <StackedBars
-            buckets={buckets.map((bucket) => ({
-              bucket: bucket.bucket,
-              values: [bucket.successCount, bucket.failedCount],
-              total: bucket.total,
-            }))}
-            layers={[{ color: "var(--pass)" }, { color: "var(--fail)" }]}
-            labels={[t("status.pass"), t("status.fail")]}
-            hourly={false}
-            hourlyLabels={(count) => count <= 10}
-            onBucketClick={filtered ? drillBucket : undefined}
-            ariaLabel={t("trends.volumeTitle")}
-          />
-        </div>
-      </section>
-
-      <section className="panel">
-        <div className="panel-head"><strong>{t("trends.durationTitle")}</strong>
-          <ul className="chart-legend">
-            <li><span className="chart-key chart-key-line" style={{ background: "var(--ink)" }} />{t("trends.p50")}</li>
-            <li><span className="chart-key chart-key-line" style={{ background: "var(--ink-2)" }} />{t("trends.p90")}</li>
-            <li><span className="chart-key chart-key-line" style={{ background: "var(--ink-3)" }} />{t("trends.p99")}</li>
-          </ul>
-        </div>
-        <div className="panel-body">
-          {/* 30d 窗口恒有分位（≤30d 才算，边界 23）；跨空桶连线与项目页同判（分位是
-              每桶独立结论，「没执行」由读数条的「—」表达）。 */}
-          {settled.some((bucket) => bucket.p50 !== null)
-            ? <LineChart
-                buckets={buckets.map((bucket) => bucket.bucket)}
-                series={[
-                  { values: buckets.map((bucket) => bucket.p50), color: "var(--ink)", width: 1.8 },
-                  { values: buckets.map((bucket) => bucket.p90), color: "var(--ink-2)" },
-                  { values: buckets.map((bucket) => bucket.p99), color: "var(--ink-3)", dash: "4 3" },
-                ]}
-                labels={[t("trends.p50"), t("trends.p90"), t("trends.p99")]}
-                yMax={Math.max(1, ...buckets.map((bucket) => bucket.p99 ?? 0))}
-                yFormat={(value) => (value >= 1000 ? `${(value / 1000).toFixed(0)}s` : `${Math.round(value)}ms`)}
-                hourly={false}
-                yTicks={[0, Math.round(Math.max(1, ...buckets.map((bucket) => bucket.p99 ?? 0)) / 2), Math.round(Math.max(1, ...buckets.map((bucket) => bucket.p99 ?? 0)))]}
-                onBucketClick={filtered ? drillBucket : undefined}
-                ariaLabel={t("trends.durationTitle")}
-              />
-            : <p className="form-note">{t("trends.noData")}</p>}
-        </div>
-      </section>
-    </>}
-
-    {/* ── 失败归因分布（2026-09-10 用户增补）：与项目层统计页同一段 /stats/failures，
-        看板口径写死 30d + 全部来源。展示纪律照搬边界 7：占比图必须同屏带覆盖率行——
-        「40% 是环境问题」在只归因了 10% 失败时没有意义。片可点（选定项目时）：
-        与统计页 drillAttribution 同一落点（报告列表 + attribution 筛选）。 ── */}
-    <section className="panel">
-      <div className="panel-head"><strong>{t("trends.attributionTitle")}</strong></div>
-      <div className="panel-body">
-        {failuresState === "timeout" && <Empty title={t("trends.timeoutTitle")} hint={t("trends.timeoutHint")} />}
-        {failuresState === "error" && <p className="form-error">{t("dashboard.loadFailed")}</p>}
-        {failuresState === "loading" && <p className="muted">{t("filter.searching")}</p>}
-        {failures && <>
-          {(() => {
-            /* 已归因各分类（服务端已按量降序）+ 未归因片永远在最后（它在「失败都是
-                为什么」这个问题里是第一等公民，不是残渣）。 */
+          {failuresState === "timeout" && <Empty title={t("trends.timeoutTitle")} hint={t("trends.timeoutHint")} />}
+          {failuresState === "error" && <p className="form-error">{t("dashboard.loadFailed")}</p>}
+          {failuresState === "loading" && <p className="muted">{t("common.loading")}</p>}
+          {failures && (() => {
             const segments = [
               ...failures.attribution.distribution.map((entry, index) => ({
                 code: entry.code,
@@ -525,17 +517,14 @@ function DashboardPage() {
               </p>}
             </>;
           })()}
-        </>}
-      </div>
-    </section>
+        </div>
+      </section>
+    </div>
 
-    {/* ── Top 10 反向榜（只「全部项目」；2026-09-11 用户增补指标切换：默认失败量，
-        覆盖率三维同榜换排序）── */}
+    {/* ── Top 10 反向榜 ── */}
     {!filtered && <section className="panel">
       <div className="panel-head">
-        <strong>{t("dashboard.projectTable")}</strong>
-        {/* segmented 而非第二排下划线 tab：与趋势页口径选择同一形态判例（同页两排
-            下划线 tab 在 4.5 否决过）。四列全在表里，切指标只换排序。 */}
+        <strong>{t("dashboard.projectTable")} <HelpTip text={t("dashboard.boardModeHint")} /></strong>
         <div className="segmented" role="tablist" aria-label={t("dashboard.boardMetric")}>
           {BOARD_METRICS.map((each) => (
             <button
@@ -555,47 +544,57 @@ function DashboardPage() {
       <div className="panel-body">
         {projectsState === "timeout" && <Empty title={t("trends.timeoutTitle")} hint={t("trends.timeoutHint")} />}
         {projectsState === "error" && <p className="form-error">{t("dashboard.loadFailed")}</p>}
-        {projectsState === "loading" && <p className="muted">{t("filter.searching")}</p>}
-        {projects && <>
-          <p className="form-note">{t("dashboard.boardModeHint")}</p>
-          {projects.length
-            ? <table className="grid grid-board">
-                {/* fixed 布局的列宽契约（见 design-system.css .grid-board 注释）：
-                    名字列吃 26%，动作列定宽，七个数字列不指定宽度由浏览器均分
-                    余量——八个「接口覆盖率」级的五字表头在 1680px measure 内都有
-                    落位，再窄由表头换行兜底。 */}
-                <colgroup>
-                  <col style={{ width: "26%" }} />
-                  <col span={7} />
-                  <col style={{ width: 96 }} />
-                </colgroup>
-                <thead><tr>
-                  <th>{t("dashboard.projects")}</th>
-                  <th className="col-num">{t("dashboard.endpoints")}</th>
-                  <th className="col-num">{t("dashboard.metric.coverage")}</th>
-                  <th className="col-num">{t("dashboard.metric.automation")}</th>
-                  <th className="col-num">{t("dashboard.executions")}</th>
-                  <th className="col-num">{t("dashboard.metric.passRate")}</th>
-                  <th className="col-num">{t("dashboard.metric.failed")}</th>
-                  <th className="col-num">{t("trends.readoutAttribution")}</th>
-                  <th />
-                </tr></thead>
-                <tbody>{projects.map((projectRow) => <tr key={projectRow.id} data-clickable="" onClick={() => navigate(`/projects/${projectRow.id}/trends`)}>
-                  {/* fixed 布局下长名会穿进相邻格：truncate 把溢出收在列内。 */}
-                  <td className="truncate"><strong>{projectRow.name}</strong></td>
-                  <td className="col-num mono">{projectRow.coveredEndpointCount}/{projectRow.endpointCount}</td>
-                  {/* null 与 0% 是两个事实（没有接口 / 全没覆盖），照趋势页同款区分。 */}
-                  <td className="col-num mono">{projectRow.coverageRate === null ? "—" : `${projectRow.coverageRate.toFixed(1)}%`}</td>
-                  <td className="col-num mono">{projectRow.automationRate === null ? "—" : `${projectRow.automationRate.toFixed(1)}%`}</td>
-                  <td className="col-num mono">{projectRow.executionCount}</td>
-                  <td className="col-num mono">{projectRow.passRate === null ? "—" : `${projectRow.passRate.toFixed(1)}%`}</td>
-                  <td className="col-num mono">{projectRow.failedCount}</td>
-                  <td className="col-num mono">{projectRow.attributionFailed === 0 ? "—" : projectRow.attributionRate === null ? "—" : `${projectRow.attributionRate.toFixed(1)}%`}</td>
-                  <td><button className="btn" onClick={(event) => { event.stopPropagation(); navigate(`/projects/${projectRow.id}/trends`); }}>{t("dashboard.enterProject")}</button></td>
-                </tr>)}</tbody>
-              </table>
-            : <Empty title={t("dashboard.noProjectsTitle")} hint={t("dashboard.emptyHint")} />}
-        </>}
+        {projectsState === "loading" && <p className="muted">{t("common.loading")}</p>}
+        {projects && (projects.length
+          ? <div className="table-scroll"><table className="grid grid-board">
+              <colgroup>
+                <col style={{ width: "24%" }} />
+                <col span={7} />
+                <col style={{ width: 132 }} />
+              </colgroup>
+              <thead><tr>
+                <th>{t("dashboard.projects")}</th>
+                <th className="col-num">{t("dashboard.endpoints")}</th>
+                <th className="col-num">{t("dashboard.metric.coverage")}</th>
+                <th className="col-num">{t("dashboard.metric.automation")}</th>
+                <th className="col-num">{t("dashboard.executions")}</th>
+                <th className="col-num">{t("dashboard.metric.passRate")}</th>
+                <th className="col-num">{t("dashboard.metric.failed")}</th>
+                <th className="col-num">{t("trends.readoutAttribution")}</th>
+                <th />
+              </tr></thead>
+              <tbody>{projects.map((projectRow, idx) => <tr key={projectRow.id} data-clickable="" onClick={() => navigate(`/projects/${projectRow.id}/trends`)}>
+                <td className="truncate">
+                  <div className="board-project-cell">
+                    <span className="board-rank" data-top={idx < 3 ? "true" : undefined}>{idx + 1}</span>
+                    <strong className="truncate">{projectRow.name}</strong>
+                  </div>
+                </td>
+                <td className="col-num mono">{projectRow.coveredEndpointCount}/{projectRow.endpointCount}</td>
+                <td className="col-num mono">
+                  {projectRow.coverageRate === null ? "—" : (
+                    <span className="board-rate-wrap">
+                      <span>{projectRow.coverageRate.toFixed(1)}%</span>
+                      <span className="board-mini-bar"><span style={{ width: `${Math.min(100, projectRow.coverageRate)}%` }} /></span>
+                    </span>
+                  )}
+                </td>
+                <td className="col-num mono">{projectRow.automationRate === null ? "—" : `${projectRow.automationRate.toFixed(1)}%`}</td>
+                <td className="col-num mono">{projectRow.executionCount}</td>
+                <td className="col-num mono">
+                  {projectRow.passRate === null ? "—" : (
+                    <span className="board-rate-wrap">
+                      <span>{projectRow.passRate.toFixed(1)}%</span>
+                      <span className="board-mini-bar"><span data-tone={projectRow.passRate >= 85 ? "pass" : projectRow.passRate < 60 ? "fail" : undefined} style={{ width: `${Math.min(100, projectRow.passRate)}%` }} /></span>
+                    </span>
+                  )}
+                </td>
+                <td className="col-num mono" style={projectRow.failedCount > 0 ? { color: "var(--fail)", fontWeight: 500 } : undefined}>{projectRow.failedCount}</td>
+                <td className="col-num mono">{projectRow.attributionFailed === 0 ? "—" : projectRow.attributionRate === null ? "—" : `${projectRow.attributionRate.toFixed(1)}%`}</td>
+                <td className="board-action-cell"><button className="btn" onClick={(event) => { event.stopPropagation(); navigate(`/projects/${projectRow.id}/trends`); }}>{t("dashboard.enterProject")}</button></td>
+              </tr>)}</tbody>
+            </table></div>
+          : <Empty title={t("dashboard.noProjectsTitle")} hint={t("dashboard.emptyHint")} />)}
       </div>
     </section>}
     </div>
@@ -668,14 +667,29 @@ function ProjectsPage() {
   }
   function remove(project: ProjectMetric) { Modal.confirm({ title: t("projects.deleteTitle", { name: project.name }), content: t("projects.deleteHint"), okText: t("action.delete"), okButtonProps: { danger: true }, onOk: async () => { await api.deleteProject(project.id); await load(); } }); }
 
+  function projectMonogram(name: string) {
+    const clean = name.trim();
+    if (!clean) return "PJ";
+    const ascii = clean.match(/[A-Za-z0-9]+/g);
+    if (ascii && ascii.join("").length >= 2) {
+      return (ascii.length >= 2 ? ascii[0][0] + ascii[1][0] : ascii[0].slice(0, 2)).toUpperCase();
+    }
+    return clean.slice(0, 2).toUpperCase();
+  }
+
+  function projectHue(id: string) {
+    let h = 0;
+    for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+    return h % 6;
+  }
+
   return <>
     <div className="page-card-toolbar">
     <div className="page-head">
-      <div><h1>{t("projects.title")}</h1><p>{t("projects.hint")}</p></div>
-      <button className="btn btn-primary" onClick={openCreate}>{t("action.createProject")}</button>
+      <div><h1>{t("projects.title")}</h1></div>
+      <button className="btn btn-primary" onClick={openCreate}><Plus size={14} />{t("action.createProject")}</button>
     </div>
-    <div className="filter-bar">
-      {/* 换关键字回第一页：旧页码对新结果集多半越界。 */}
+    <div className="filter-bar" style={{ marginBottom: 0 }}>
       <input className="input" value={keyword} onChange={(event) => { setKeyword(event.target.value); patchParams({ page: undefined }); }} placeholder={t("filter.keyword")} />
       <span className="filter-spacer" />
       <span className="muted mono">{t("projects.totalCount", { count: total })}</span>
@@ -684,27 +698,86 @@ function ProjectsPage() {
 
     <div className="page-card-body">
     {loading && <p className="muted">{t("filter.searching")}</p>}
-    {projects.length ? <div className="project-grid">{projects.map((project) => <article className={`project-card${project.isMember ? "" : " project-card-locked"}`} key={project.id}>
-      <div className="project-card-head"><div><h2>{project.name}{!project.isMember && <span className="project-lock-tag">{t("projects.notMember")}</span>}</h2></div><p>{project.description || t("projects.noDescription")}</p></div>
-      {/* 资产计数七格（2026-09-10 用户确认上卡）：通过率这类执行面读数不上卡
-          （归数据看板），卡上数的是「这个项目里有什么」——七格全部来自列表响应
-          自带的轻计数（服务端 queryProjectList，executions 一次不碰），翻页与
-          渲染都不为它多付一次聚合。
-          P14-1 边界 1：非成员卡不展示任何计数（服务端下发的计数为 null）——
-          「看得到 ≠ 拿到数据」，卡上只留身份与一个「查看」入口进落地页。 */}
-      {project.isMember ? <>
-        <dl className="project-facts">
-          <div><dt>{t("dashboard.environments")}</dt><dd className="mono">{project.environmentCount}</dd></div>
-          <div><dt>{t("dashboard.endpoints")}</dt><dd className="mono">{project.endpointCount}</dd></div>
-          <div><dt>{t("dashboard.testCases")}</dt><dd className="mono">{project.caseCount}</dd></div>
-          <div><dt>{t("dashboard.assetFlowTotal")}</dt><dd className="mono">{project.flowCount}</dd></div>
-          <div><dt>{t("dashboard.assetSuiteTotal")}</dt><dd className="mono">{project.suiteCount}</dd></div>
-          <div><dt>{t("dashboard.assetRepoCaseTotal")}</dt><dd className="mono">{project.repoCaseCount}</dd></div>
-          <div><dt>{t("dashboard.assetSpecTotal")}</dt><dd className="mono">{project.specCaseCount}</dd></div>
-        </dl>
-        <div className="project-actions"><button className="btn btn-primary" onClick={() => navigate(`/projects/${project.id}/endpoints`)}>{t("action.enter")}</button><button className="btn" onClick={() => openEdit(project)}>{t("action.edit")}</button><button className="btn danger" onClick={() => remove(project)}>{t("action.delete")}</button></div>
-      </> : <div className="project-actions"><button className="btn btn-primary" onClick={() => navigate(`/projects/${project.id}/trends`)}>{t("projects.requestAccess")}</button></div>}
-    </article>)}</div> : !loading && <Empty title={keyword ? t("projects.emptySearchTitle") : t("projects.emptyTitle")} hint={keyword ? t("projects.emptySearchHint") : t("projects.emptyHint")} action={!keyword ? <button className="btn btn-primary" onClick={openCreate}>{t("action.createProject")}</button> : undefined} />}
+    {projects.length ? (
+      <div className="project-grid">
+        {projects.map((project) => {
+          const targetUrl = project.isMember ? `/projects/${project.id}/endpoints` : `/projects/${project.id}/trends`;
+          return (
+            <article
+              className={`project-card${project.isMember ? "" : " project-card-locked"}`}
+              data-clickable=""
+              key={project.id}
+              onClick={() => navigate(targetUrl)}
+            >
+              <div className="project-head-row">
+                <span className="project-avatar" data-hue={projectHue(project.id)}>
+                  {projectMonogram(project.name)}
+                </span>
+                <div className="project-title-col">
+                  <div className="project-title-line">
+                    <h2 className="truncate">{project.name}</h2>
+                    {!project.isMember && <span className="project-lock-tag">{t("projects.notMember")}</span>}
+                  </div>
+                  <p className="project-desc">{project.description || t("projects.noDescription")}</p>
+                </div>
+                {project.isMember && (
+                  <div className="project-quick-tools" onClick={(e) => e.stopPropagation()}>
+                    <button
+                      type="button"
+                      className="project-icon-btn"
+                      title={t("action.edit")}
+                      aria-label={t("action.edit")}
+                      onClick={() => openEdit(project)}
+                    >
+                      <Pencil size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      className="project-icon-btn is-danger"
+                      title={t("action.delete")}
+                      aria-label={t("action.delete")}
+                      onClick={() => remove(project)}
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {project.isMember ? (
+                <>
+                  <dl className="project-metrics-grid">
+                    <div className="project-metric-tile"><dt>{t("dashboard.endpoints")}</dt><dd className="mono" data-zero={!project.endpointCount}>{project.endpointCount}</dd></div>
+                    <div className="project-metric-tile"><dt>{t("dashboard.testCases")}</dt><dd className="mono" data-zero={!project.caseCount}>{project.caseCount}</dd></div>
+                    <div className="project-metric-tile"><dt>{t("dashboard.assetFlowTotal")}</dt><dd className="mono" data-zero={!project.flowCount}>{project.flowCount}</dd></div>
+                    <div className="project-metric-tile"><dt>{t("dashboard.assetSuiteTotal")}</dt><dd className="mono" data-zero={!project.suiteCount}>{project.suiteCount}</dd></div>
+                    <div className="project-metric-tile"><dt>{t("dashboard.assetSpecTotal")}</dt><dd className="mono" data-zero={!project.specCaseCount}>{project.specCaseCount}</dd></div>
+                    <div className="project-metric-tile"><dt>{t("dashboard.assetRepoCaseTotal")}</dt><dd className="mono" data-zero={!project.repoCaseCount}>{project.repoCaseCount}</dd></div>
+                    <div className="project-metric-tile"><dt>{t("dashboard.environments")}</dt><dd className="mono" data-zero={!project.environmentCount}>{project.environmentCount}</dd></div>
+                    <div className="project-metric-tile"><dt>总资产</dt><dd className="mono" data-zero={!((project.endpointCount ?? 0) + (project.caseCount ?? 0) + (project.flowCount ?? 0) + (project.suiteCount ?? 0))}>{(project.endpointCount ?? 0) + (project.caseCount ?? 0) + (project.flowCount ?? 0) + (project.suiteCount ?? 0)}</dd></div>
+                  </dl>
+                  <div className="project-card-foot">
+                    <span className="project-foot-meta"><Globe size={13} />{project.environmentCount} 个环境</span>
+                    <span className="project-enter-link">{t("action.enter")} <ArrowRight size={14} /></span>
+                  </div>
+                </>
+              ) : (
+                <div className="project-card-foot">
+                  <span className="project-foot-meta">{t("projects.notMember")}</span>
+                  <span className="project-enter-link">{t("projects.requestAccess")} <ArrowRight size={14} /></span>
+                </div>
+              )}
+            </article>
+          );
+        })}
+        {!keyword && page === 1 && (
+          <button type="button" className="project-create-card" onClick={openCreate}>
+            <span className="project-create-icon"><Plus size={18} /></span>
+            <span>{t("action.createProject")}</span>
+          </button>
+        )}
+      </div>
+    ) : !loading && <Empty title={keyword ? t("projects.emptySearchTitle") : t("projects.emptyTitle")} hint={keyword ? t("projects.emptySearchHint") : t("projects.emptyHint")} action={!keyword ? <button className="btn btn-primary" onClick={openCreate}>{t("action.createProject")}</button> : undefined} />}
     {projects.length > 0 && <div className="pager">
       <Pagination
         current={page}
@@ -731,7 +804,15 @@ function SystemPage({ themePreference, onThemeChange, language }: { themePrefere
   const [tab, setTab] = useState<SystemTab>("preferences");
   const [preferences, setPreferences] = useState<Preferences>({ theme: themePreference, language, restoreLastPage: false });
 
-  useEffect(() => { void api.preferences().then((value) => { setPreferences(value); onThemeChange(value.theme); if (value.language !== i18n.language) void i18n.changeLanguage(value.language); }); }, []);
+  useEffect(() => {
+    void api.preferences().then((value) => {
+      const resolvedTheme = normalizeThemeMode(value.theme) ?? themePreference;
+      setPreferences({ ...value, theme: resolvedTheme });
+      if (normalizeThemeMode(value.theme)) onThemeChange(resolvedTheme);
+      if (value.language !== i18n.language) void i18n.changeLanguage(value.language);
+    });
+  }, []);
+  useEffect(() => { setPreferences((current) => (current.theme === themePreference ? current : { ...current, theme: themePreference })); }, [themePreference]);
 
   async function update(input: Partial<Preferences>) {
     const previous = preferences;
@@ -779,9 +860,8 @@ function SystemPage({ themePreference, onThemeChange, language }: { themePrefere
     : [["preferences", t("system.tabPreferences")]];
 
   return <>
-    {/* topbar 让位给全局导航后，页面标题回到页内（与数据看板/项目管理两页同款）。 */}
     <div className="page-card-toolbar">
-    <div className="page-head"><div><h1>{t("system.title")}</h1><p>{t("system.hint")}</p></div></div>
+    <div className="page-head"><div><h1>{t("system.title")}</h1></div></div>
 
     {tabs.length > 1 && <div className="tabs" role="tablist">
       {tabs.map(([key, label]) => (
@@ -792,7 +872,7 @@ function SystemPage({ themePreference, onThemeChange, language }: { themePrefere
 
     <div className="page-card-body">
     {tab === "preferences" && <section className="settings-list">
-      <SettingRow title={t("system.theme")} hint={t("system.themeHint")} control={<Select value={preferences.theme} onChange={(theme) => void update({ theme })} options={[{ value: "system", label: t("system.themeSystem") }, { value: "light", label: t("system.themeLight") }, { value: "dark", label: t("system.themeDark") }]} style={{ width: 150 }} />} />
+      <SettingRow title={t("system.theme")} hint={t("system.themeHint")} control={<Select value={preferences.theme} onChange={(theme) => void update({ theme })} options={[{ value: "light", label: t("system.themeLight") }, { value: "forest", label: t("system.themeForest") }, { value: "dark", label: t("system.themeDark") }]} style={{ width: 150 }} />} />
       <SettingRow title={t("system.language")} hint={t("system.languageHint")} control={<Select value={preferences.language} onChange={(nextLanguage) => void update({ language: nextLanguage })} options={[{ value: "zh-CN", label: "简体中文" }, { value: "en", label: "English" }]} style={{ width: 150 }} />} />
       <SettingRow title={t("system.restore")} hint={t("system.restoreHint")} control={<Switch checked={preferences.restoreLastPage} onChange={(restoreLastPage) => void update({ restoreLastPage })} />} />
     </section>}
@@ -846,10 +926,6 @@ function WorkerFleetPanel() {
   const queue = fleet.queues[active];
 
   return <>
-    {/* Says where requests actually come from — the single most misread thing
-        about this page, since the platform is not the sender. */}
-    <p className="form-note">{t("workers.hint")}</p>
-
     {modes.length > 1 && <div className="segmented" role="tablist">
       {modes.map((each) => (
         <button key={each} role="tab" aria-selected={each === active} className={`segmented-item${each === active ? " is-active" : ""}`} onClick={() => setMode(each)}>
@@ -859,20 +935,14 @@ function WorkerFleetPanel() {
     </div>}
 
     <div className="readouts">
-      <Readout label={t("workers.online")} value={`${shown.filter((each) => each.online).length}/${shown.length}`} />
+      <Readout label={t("workers.online")} value={`${shown.filter((each) => each.online).length}/${shown.length}`} tip={t("workers.hint")} />
       <Readout label={t("workers.capacity")} value={fleet.capacity[active] ?? 0} />
       <Readout label={t("workers.inflight")} value={fleet.inflight[active] ?? 0} />
-      {/* Only shown when this mode has a queue of its own; a mode without one
-          would otherwise read as "nothing waiting" instead of "not applicable". */}
       {queue && <Readout label={t("workers.waiting")} value={queue.waiting} />}
       {queue && <Readout label={t("workers.failedJobs")} value={queue.failed} tone={queue.failed ? "fail" : undefined} />}
     </div>
 
-    {/* 执行分区（P2-8）。放在 worker 表格**上方**，且刻意**不是**第二排 segmented：
-        mode segmented 已经占了那个位置，4.5 明确否决过「同页两排下划线 tab」。分区是同一份
-        数据的另一个切片，不是导航层级，所以用一张小表呈现。 */}
-    <h3 className="subhead" style={{ marginTop: "var(--s5)" }}>{t("workers.partitionTitle")}</h3>
-    <p className="form-note">{t("workers.partitionHint")}</p>
+    <h3 className="subhead" style={{ marginTop: "var(--s5)" }}>{t("workers.partitionTitle")} <HelpTip text={t("workers.partitionHint")} /></h3>
     <table className="grid" style={{ marginBottom: "var(--s5)" }}>
       <thead><tr>
         <th>{t("workers.partitionLabel")}</th>

@@ -8,7 +8,7 @@ import { api, sqlQuickCallBaseUrl, sqlQuickCallCurl, type DataSource, type DataS
 import { defaultOperationText, formatOperation, operationLabelFromText, operationTemplates } from "../operationTemplates";
 import { useThemeMode } from "../theme";
 import { useCanWrite } from "../hooks/useMyRole";
-import { Empty, PageToolbar, RESULT_DRAWER_WIDTH } from "../ui";
+import { Empty, HelpTip, PageToolbar, RESULT_DRAWER_WIDTH } from "../ui";
 import { DataSourceDrawer, apiMessage } from "./DataSourceList";
 import { OwnerCell } from "./OwnerCell";
 import { VersionHistoryDrawer } from "./VersionHistoryDrawer";
@@ -396,14 +396,11 @@ function SqlDefinitionDrawer({ projectId, dataSourceId, sourceType, source, open
         <label className="field field-wide"><span>{t("dataSources.description")}</span><input className="input" value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} /></label>
       </div>
       {kind === "sql" ? <>
-        <h3 className="subhead">SQL</h3>
+        <h3 className="subhead">SQL <HelpTip text={`${t("dataSources.sqlSafetyHint")} ${t("dataSources.sqlParamHint")}`} /></h3>
         <div className="script-code sql-editor"><Editor height="250px" language="sql" theme={mode === "dark" ? "vs-dark" : "light"} value={draft.sql ?? ""} onChange={(sql) => setDraft({ ...draft, sql: sql ?? "", params: syncParams(draft.params, detectNamedParams(sql ?? "")) })} options={{ minimap: { enabled: false }, fontSize: 12, fontFamily: "'JetBrains Mono', monospace", scrollBeyondLastLine: false, automaticLayout: true }} /></div>
-        <p className="form-note">{t("dataSources.sqlSafetyHint")}</p>
-        <p className="form-note">{t("dataSources.sqlParamHint")}</p>
       </> : <>
-        <h3 className="subhead">{t("dataSources.operation")}</h3>
+        <h3 className="subhead">{t("dataSources.operation")} <HelpTip text={t("dataSources.opHint")} /></h3>
         <div className="script-code sql-editor"><Editor height="250px" language="json" theme={mode === "dark" ? "vs-dark" : "light"} value={operationText} onChange={(text) => setOperationText(text ?? "")} options={{ minimap: { enabled: false }, fontSize: 12, fontFamily: "'JetBrains Mono', monospace", scrollBeyondLastLine: false, automaticLayout: true }} /></div>
-        <p className="form-note">{t("dataSources.opHint")}</p>
       </>}
       <div className="section-toolbar compact"><h3 className="subhead">{t("dataSources.parameterDefinitions")}</h3><button className="btn btn-small" onClick={() => setDraft({ ...draft, params: [...draft.params, { name: "", type: "string", required: false }] })}>{t("dataSources.addParameter")}</button></div>
       <div className="sql-params">

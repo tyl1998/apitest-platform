@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Modal, Select, message } from "antd";
+import { Modal, Popover, Select, message } from "antd";
 import { useTranslation } from "react-i18next";
 import { Outlet, useLocation, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Bell, Bot, CalendarCheck, ChevronDown, ChevronRight, Database, FileClock, FolderGit2, Globe, History, Layers, ListChecks, Lock, Mail, MessageSquare, Plug, ScrollText, TrendingUp, Users, Webhook, Workflow, type LucideIcon } from "lucide-react";
@@ -10,6 +10,7 @@ import { useNavGuardStore } from "../stores/navGuardStore";
 import { useProjectStore } from "../stores/projectStore";
 import { useIsWideViewport, useSidebarCollapsed } from "../stores/sidebarStore";
 import { IconNavButton, SidebarToggle } from "./SidebarControls";
+import { ThemeQuickSwitch } from "../ui";
 
 const PAGES = ["endpoints", "flows", "suites", "environments", "data-sources", "mocks", "webhooks", "mcp", "repo", "spec-cases", "test-plans", "reports", "suite-reports", "trends", "alerts", "members", "audit"] as const;
 export type ProjectPage = typeof PAGES[number];
@@ -209,6 +210,7 @@ export function ProjectShell() {
              成为 active 自动亮出来，离开后回落到用户的开合偏好）。 */
           const open = accordionOn && (!closedGroups.has(section.group) || GROUP_OF[active] === section.group);
           const GroupIcon = NAV_ICONS[section.group];
+          const visibleItems = section.items.filter(([key]) => key !== "audit" || canReadAudit);
           return <div key={section.group} className="nav-group">
             {accordionOn
               ? <button
@@ -221,10 +223,45 @@ export function ProjectShell() {
                   {section.label}
                   <span className="batch-caret" aria-hidden>{open ? <ChevronDown size={12} /> : <ChevronRight size={12} />}</span>
                 </button>
-              : <span className="nav-section" title={section.label}><GroupIcon size={12} />{section.label}</span>}
-            {(!accordionOn || open) && section.items.filter(([key]) => key !== "audit" || canReadAudit).map(([key, label]) => {
+              : sidebarCollapsed
+                ? <Popover
+                    rootClassName="sidebar-flyout-pop"
+                    placement="rightTop"
+                    arrow={false}
+                    mouseEnterDelay={0.08}
+                    mouseLeaveDelay={0.12}
+                    content={
+                      <div className="sidebar-flyout-card">
+                        <div className="sidebar-flyout-head">
+                          <GroupIcon size={13} />
+                          <span>{section.label}</span>
+                        </div>
+                        <div className="sidebar-flyout-list">
+                          {visibleItems.map(([key, itemLabel]) => {
+                            const ItemIcon = NAV_ICONS[key];
+                            const isActive = active === key;
+                            return (
+                              <button
+                                key={key}
+                                type="button"
+                                className={`sidebar-flyout-item${isActive ? " is-active" : ""}`}
+                                onClick={() => void go(`/projects/${projectId}/${key}`)}
+                              >
+                                <ItemIcon size={14} />
+                                <span>{itemLabel}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    }
+                  >
+                    <span className="nav-section"><GroupIcon size={13} />{section.label}</span>
+                  </Popover>
+                : <span className="nav-section"><GroupIcon size={12} />{section.label}</span>}
+            {(!accordionOn || open) && visibleItems.map(([key, label]) => {
               const Icon = NAV_ICONS[key];
-              /* 收起态：标签交给 Tooltip（0.1s，与 Tip 同档）；展开态是普通按钮，
+              /* 收起态：标签交给弹出卡片（0.08s）；展开态是普通按钮，
                  文字直接在位。aria-label 恒在——图标不能是它唯一的名字。 */
               return sidebarCollapsed
                 ? <IconNavButton
@@ -232,6 +269,7 @@ export function ProjectShell() {
                     className={`nav-item${active === key ? " is-active" : ""}`}
                     icon={<Icon size={14} />}
                     label={label}
+                    groupLabel={section.label}
                     ariaCurrent={active === key ? "page" : undefined}
                     onClick={() => void go(`/projects/${projectId}/${key}`)}
                   />
@@ -272,8 +310,7 @@ export function ProjectShell() {
             </> : <strong>{pageTitle}</strong>}
         </nav>
         <div className="topbar-actions">
-          {/* 助手入口槽位（2026-09-16）：原铃铛位——AssistantDock 的头像按钮
-              portal 进来（通知未读徽标也在这），抽屉内有最近通知。 */}
+          <ThemeQuickSwitch />
           <span id="assistant-topbar-slot" className="assistant-topbar-slot" />
           <Select
             value={projectId}

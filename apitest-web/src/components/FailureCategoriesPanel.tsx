@@ -133,9 +133,6 @@ export function FailureCategoriesPanel() {
       </button>
     </div>
 
-    {/* 与项目侧「归因抽屉」的关系：这里管分类本身，打标发生在报告/执行记录的失败行上。 */}
-    <p className="form-note">{t("failureCategories.hint")}</p>
-
     {creating && <div className="panel" style={{ marginBottom: "var(--s4)" }}>
       <div className="panel-body">
         <Form form={form} layout="vertical" onFinish={() => void create()}>

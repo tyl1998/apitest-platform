@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
+import { HelpTip } from "../ui";
 
 /**
  * 仓库模式的五个页面共用的标签条（P4-8/P4-9，交互 3.11；P4.5-14 合并 CI 任务与凭据）。
@@ -51,9 +52,9 @@ export function RepoTabs({ active }: { active: RepoTab }) {
 
 /** 五个页面同一个页头，标题与说明各自不同。`title` 允许 ReactNode：编辑页要在标题旁
     放「未保存」chip（CiTaskEditor），字符串调用方不受影响。 */
-export function RepoPageHead({ title, hint, actions }: { title: ReactNode; hint: string; actions?: ReactNode }) {
+export function RepoPageHead({ title, hint, actions }: { title: ReactNode; hint?: string; actions?: ReactNode }) {
   return <div className="page-head">
-    <div><h1>{title}</h1><p>{hint}</p></div>
+    <div><h1>{title}{hint ? <HelpTip text={hint} /> : null}</h1></div>
     {actions && <div className="topbar-actions">{actions}</div>}
   </div>;
 }

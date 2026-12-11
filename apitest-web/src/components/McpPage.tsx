@@ -6,7 +6,7 @@ import { ShieldPlus, Unlink } from "lucide-react";
 import { api, configuredApiBaseUrl, type McpBindingRequest, type McpProjectBinding, type McpScope, type McpToolSummary } from "../api";
 import { useCanManageProject, useMyRole } from "../hooks/useMyRole";
 import { useProjectStore } from "../stores/projectStore";
-import { Empty, PageToolbar, Status } from "../ui";
+import { Empty, HelpTip, PageToolbar, Status } from "../ui";
 import { apiMessage } from "./DataSourceList";
 import { CopyButton } from "./CopyButton";
 
@@ -192,7 +192,6 @@ export function McpPage() {
     <div className="page-head">
       <div>
         <h1>{t("mcp.title")}</h1>
-        <p>{t("mcp.hint")}</p>
       </div>
       <div className="topbar-actions">
         {/* 与「环境管理」页头的明文开关同款位置：项目级设置出现在它语义所属的页上。 */}
@@ -216,11 +215,9 @@ export function McpPage() {
       action={<button className="btn" onClick={() => void load()}>{t("action.retry")}</button>}
     /> : bindings === undefined || tools === undefined ? <p className="muted">{t("common.loading")}</p> : <>
       <div className="list-scroll">
-      {/* ── 一、服务与端点 ──────────────────────────────────────────────────── */}
       <section className="panel">
-        <div className="panel-head"><strong>{t("mcp.service")}</strong></div>
+        <div className="panel-head"><strong>{t("mcp.service")} <HelpTip text={`${t("mcp.serviceHint")} ${t("mcp.endpointHint")}`} /></strong></div>
         <div className="panel-body">
-          <p className="form-note">{t("mcp.serviceHint")}</p>
           <div className="code-block">
             <div className="code-block-head">
               <span className="label">{t("mcp.endpoint")}</span>
@@ -228,17 +225,12 @@ export function McpPage() {
             </div>
             <pre className="code">{endpoint}</pre>
           </div>
-          <p className="form-note">{t("mcp.endpointHint")}</p>
         </div>
       </section>
 
-      {/* ── 二、绑定（只读视图 + 踢绑定）────────────────────────────────────────
-          P12-2 起这不再是「Token 管理」：Token 归人、签发在本人侧，项目侧只回答
-          「谁的钥匙开着我的门」。 */}
       <section className="panel">
-        <div className="panel-head"><strong>{t("mcp.bindings")}</strong></div>
+        <div className="panel-head"><strong>{t("mcp.bindings")} <HelpTip text={t("mcp.bindingsHint")} /></strong></div>
         <div className="panel-body">
-          <p className="form-note">{t("mcp.bindingsHint")}</p>
           {bindings.length ? <div className="table-scroll"><table className="grid">
             <thead><tr>
               <th>{t("mcp.bindingOwner")}</th>

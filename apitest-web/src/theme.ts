@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { theme as antdAlgorithms, type ThemeConfig } from "antd";
 
-export type Mode = "light" | "dark";
-export type ModePreference = Mode | "system";
+export type Mode = "light" | "dark" | "forest";
+export type ModePreference = Mode;
 
 const KEY = "apitest.theme";
 
@@ -78,6 +78,31 @@ const PALETTE = {
     busyBg: "#1e2733",
     overlay: "rgba(0, 0, 0, .58)",
   },
+  forest: {
+    /* SRE 松林绿（深松绿侧栏 + 纯白顶栏/卡片 + 极净浅网格画布 + 松林绿强调色） */
+    bg: "#f6f8f7",
+    surface: "#ffffff",
+    raised: "#f2f5f3",
+    hover: "#e7edea",
+    line: "#e5ebe8",
+    lineStrong: "#cfd9d4",
+    ink: "#172420",
+    ink2: "#3d4f48",
+    ink3: "#657770",
+    accent: "#006845",
+    accentInk: "#ffffff",
+    accentSoft: "#e8f5ef",
+    selected: "#eaf5f0",
+    pass: "#0f7b49",
+    fail: "#cf2e2e",
+    skip: "#b4690e",
+    busy: "#1f5fa8",
+    passBg: "#e8f5ef",
+    failBg: "#fef1f1",
+    skipBg: "#fef6eb",
+    busyBg: "#eaf0f8",
+    overlay: "rgba(16, 36, 28, .34)",
+  },
 } as const;
 
 const UI_FONT = '"Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
@@ -108,21 +133,19 @@ const CSS_VAR: Record<keyof typeof PALETTE.light, string> = {
   overlay: "--overlay",
 };
 
+export function normalizeThemeMode(value: unknown): Mode | undefined {
+  return value === "light" || value === "dark" || value === "forest" ? value : undefined;
+}
+
 export function readMode(): Mode {
   const saved = localStorage.getItem(KEY);
-  if (saved === "light" || saved === "dark") return saved;
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  return normalizeThemeMode(saved) ?? "light";
 }
 
 export function readModePreference(): ModePreference {
-  const saved = localStorage.getItem(KEY);
-  return saved === "light" || saved === "dark" ? saved : "system";
+  return readMode();
 }
 
-/**
- * Writes the palette onto <html> as custom properties, so antd's portalled
- * layers (Modal, Drawer, Select dropdown) inherit them too.
- */
 function applyMode(mode: Mode) {
   const root = document.documentElement;
   const palette = PALETTE[mode];
@@ -130,11 +153,11 @@ function applyMode(mode: Mode) {
     root.style.setProperty(CSS_VAR[key], palette[key]);
   }
   root.dataset.theme = mode;
-  root.style.colorScheme = mode;
+  root.style.colorScheme = mode === "dark" ? "dark" : "light";
 }
 
 /* 抽屉等非 Root 组件请求切主题的事件名（P9-5 的 /主题 指令与设置卡要用）。 */
-const THEME_REQUEST_EVENT = "apitest:request-theme";
+export const THEME_REQUEST_EVENT = "apitest:request-theme";
 
 /**
  * Asks the app's single mode owner (Root's `useMode`) to switch the theme.
@@ -157,40 +180,35 @@ applyMode(readMode());
  */
 export function useMode() {
   const [mode, setMode] = useState<Mode>(readMode);
-  const [preference, setPreferenceState] = useState<ModePreference>(readModePreference);
 
   useLayoutEffect(() => {
     applyMode(mode);
-    if (preference === "system") localStorage.removeItem(KEY);
-    else localStorage.setItem(KEY, preference);
-  }, [mode, preference]);
-
-  useEffect(() => {
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const sync = (event: MediaQueryListEvent) => {
-      if (preference === "system") setMode(event.matches ? "dark" : "light");
-    };
-    media.addEventListener("change", sync);
-    return () => media.removeEventListener("change", sync);
-  }, [preference]);
+    localStorage.setItem(KEY, mode);
+  }, [mode]);
 
   const setPreference = (value: ModePreference) => {
-    setPreferenceState(value);
-    setMode(value === "system" ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : value);
+    const valid = normalizeThemeMode(value);
+    if (valid) setMode(valid);
   };
 
   /* 主题请求事件（requestThemePreference）：仍是这里统一持有与应用，
      事件只是又一个输入源。setPreference 只包稳定的 setState，闭包不过期。 */
   useEffect(() => {
     const handle = (event: Event) => {
-      const detail = (event as CustomEvent<ModePreference>).detail;
-      if (detail === "light" || detail === "dark" || detail === "system") setPreference(detail);
+      const detail = normalizeThemeMode((event as CustomEvent<ModePreference>).detail);
+      if (detail) setMode(detail);
     };
     window.addEventListener(THEME_REQUEST_EVENT, handle);
     return () => window.removeEventListener(THEME_REQUEST_EVENT, handle);
   }, []);
 
-  return { mode, preference, setPreference, toggle: () => setPreference(mode === "light" ? "dark" : "light") };
+  const cycleOrder: Mode[] = ["light", "forest", "dark"];
+  return {
+    mode,
+    preference: mode,
+    setPreference,
+    toggle: () => setPreference(cycleOrder[(cycleOrder.indexOf(mode) + 1) % cycleOrder.length]),
+  };
 }
 
 /**
@@ -209,7 +227,7 @@ export function useThemeMode(): Mode {
   useEffect(() => {
     const observer = new MutationObserver(() => {
       const next = document.documentElement.dataset.theme as Mode | undefined;
-      if (next === "light" || next === "dark") setMode(next);
+      if (next === "light" || next === "dark" || next === "forest") setMode(next);
     });
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     return () => observer.disconnect();
@@ -253,18 +271,18 @@ export function antdTheme(mode: Mode): ThemeConfig {
       colorTextTertiary: c.ink3,
       colorTextPlaceholder: c.ink3,
 
-      borderRadius: 5,
+      borderRadius: 7,
       fontFamily: UI_FONT,
       fontSize: 13,
-      controlHeight: 34,
+      controlHeight: 36,
       motionDurationMid: "0.12s",
       wireframe: false,
     },
     components: {
-      Modal: { titleFontSize: 15, borderRadiusLG: 6, contentBg: c.surface, headerBg: c.surface },
-      Drawer: { paddingLG: 20, colorBgElevated: c.surface },
+      Modal: { titleFontSize: 15, borderRadiusLG: 12, contentBg: c.surface, headerBg: c.surface },
+      Drawer: { paddingLG: 24, colorBgElevated: c.surface },
       Select: { optionSelectedBg: c.selected },
-      Form: { labelColor: c.ink2, verticalLabelPadding: "0 0 5px" },
+      Form: { labelColor: c.ink2, verticalLabelPadding: "0 0 6px" },
     },
   };
 }

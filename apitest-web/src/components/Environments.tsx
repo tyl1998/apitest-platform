@@ -8,7 +8,7 @@ import { useDebounced } from "../hooks/useDebounced";
 import { useCanManageProject, useCanWrite } from "../hooks/useMyRole";
 import { usePageContext } from "../hooks/usePageContext";
 import { useProjectStore } from "../stores/projectStore";
-import { Empty, PageToolbar } from "../ui";
+import { Empty, HelpTip, PageToolbar } from "../ui";
 import { CopyButton } from "./CopyButton";
 import { VersionHistoryDrawer } from "./VersionHistoryDrawer";
 import { IconButton } from "./IconButton";
@@ -422,7 +422,6 @@ export function Environments() {
     <div className="page-head">
       <div>
         <h1>{tab === "scripts" ? t("scripts.manageTitle") : t("environments.title")}</h1>
-        <p>{tab === "scripts" ? t("scripts.manageHint") : t("environments.hint")}</p>
       </div>
       <div className="topbar-actions">
         {tab === "scripts"
@@ -593,10 +592,7 @@ export function Environments() {
       {/* 执行分区（P2-8）。放在名称之后、变量之前：它与变量无关，是「这个环境指向的系统
           该从哪个网段访问」这一条环境级属性，读的顺序也该在变量清单之前。 */}
       <div className="field runner-label-field" style={{ marginTop: 16 }}>
-        <span>{t("environments.runnerLabel")}</span>
-        {/* AutoComplete 而不是原生 datalist：datalist 只在输入字符后才弹建议，单击看不到
-            候选，用户无从知道有哪些分区可选。AutoComplete 单击即列出全部候选，同时保留
-            自由输入——分区可以先于 worker 存在，输入框不能只允许选已有标签。 */}
+        <span>{t("environments.runnerLabel")} <HelpTip text={t("environments.runnerLabelHint")} /></span>
         <AutoComplete
           value={runnerLabel}
           onChange={(value) => { setRunnerLabel(value); setRunnerLabelError(undefined); }}
@@ -607,14 +603,11 @@ export function Environments() {
         {runnerLabelError
           ? <p className="form-error">{runnerLabelError}</p>
           : noRunnerForLabel(runnerLabel.trim())
-            /* 提前到配置时说运行时才会遇到的 2004：保存不受阻（分区可以先于 worker 存在），
-                但用户该知道下一次执行会失败、去哪里补。失败用红是设计系统的保留语义。 */
             ? <p className="form-error">{t("environments.runnerLabelNoRunner", { label: runnerLabel.trim() })}</p>
-            : <p className="form-note">{t("environments.runnerLabelHint")}</p>}
+            : null}
       </div>
 
-      <h3 className="subhead" style={{ marginTop: 20 }}>{t("environments.variables")}</h3>
-      <p className="form-note">{t("editor.variableHint")}</p>
+      <h3 className="subhead" style={{ marginTop: 20 }}>{t("environments.variables")} <HelpTip text={`${t("editor.variableHint")} ${t("environments.secretMaskNote")}`} /></h3>
       {/* 内置动态变量: 求值发生在执行时, 每个 {{$...}} 引用独立求值, 不落盘 (Spec 2.1.2)。
           默认收起 — 参数表比变量列表长, 展开会把变量编辑器挤出视野。 */}
       <details className="builtin-help">
@@ -662,8 +655,6 @@ export function Environments() {
           copyTemplate={false}
         />
       </div>
-
-      <p className="form-note" style={{ marginTop: 12 }}>{t("environments.secretMaskNote")}</p>
     </Drawer>
 
     {/* 环境的变更历史（P11-10 边界 8）：detail 只有字段名，variables / secrets 的值绝不进。 */}

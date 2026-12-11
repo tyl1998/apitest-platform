@@ -58,7 +58,8 @@ export type LineChartProps = {
 };
 
 export function LineChart({ buckets, series, yMax, yFormat, hourly, yTicks, labels, onBucketClick, ariaLabel }: LineChartProps) {
-  const [hovered, setHovered] = useState<number>();
+  const [hoverState, setHoverState] = useState<{ index: number; x: number; y: number; flipX: boolean }>();
+  const hovered = hoverState?.index;
 
   const innerW = CHART_W - PAD_L - PAD_R;
   const innerH = CHART_H - PAD_T - PAD_B;
@@ -119,9 +120,9 @@ export function LineChart({ buckets, series, yMax, yFormat, hourly, yTicks, labe
           key={index}
           cx={x(hovered)}
           cy={y(each.values[hovered]!)}
-          r={2.5}
+          r={3.2}
           style={{ fill: each.color, stroke: "var(--surface)" }}
-          strokeWidth={1}
+          strokeWidth={1.5}
         />)}
         {/* 十字线的竖腿（横腿即 y 网格线，不重复画）。半透明，语义色之外不引入
             新颜色。 */}
@@ -138,9 +139,14 @@ export function LineChart({ buckets, series, yMax, yFormat, hourly, yTicks, labe
           fill="transparent"
           style={{ cursor: onBucketClick ? "pointer" : undefined }}
           onPointerMove={(event) => {
-            setHovered(nearestBucket(event, event.currentTarget.getBoundingClientRect(), n)?.index);
+            const rect = event.currentTarget.getBoundingClientRect();
+            const hit = nearestBucket(event, rect, n);
+            if (!hit) { setHoverState(undefined); return; }
+            const px = event.clientX - rect.left;
+            const py = Math.max(14, Math.min(rect.height - 20, event.clientY - rect.top));
+            setHoverState({ index: hit.index, x: px, y: py, flipX: px > rect.width * 0.6 });
           }}
-          onPointerLeave={() => setHovered(undefined)}
+          onPointerLeave={() => setHoverState(undefined)}
           onPointerDown={() => { if (hovered !== undefined && onBucketClick) onBucketClick(hovered); }}
         />
       </svg>
@@ -149,18 +155,41 @@ export function LineChart({ buckets, series, yMax, yFormat, hourly, yTicks, labe
         {/* `right: 100%` + 固定像素宽：刻度右对齐贴住绘图区左缘、整块落在绘图区之外
             （`.chart-y` 的样式定了宽度与对齐）。 */}
         {yTicks.map((tick) => <span key={tick} className="mono chart-y" style={{ top: y(tick) - 7 }}>{yFormat(tick)}</span>)}
-        {/* 首/尾桶的标签向图内对齐：居中会让首桶标签的左半截回头压在刻度栏上
-            （尾桶同理会探出面板右缘）。只有一个桶时维持居中。 */}
-        {labelAt.map((index, position) => <span key={index} className="mono chart-x" style={{
-          left: `${(x(index) / CHART_W) * 100}%`,
-          transform: labelAt.length === 1 ? undefined
-            : position === 0 ? "translateX(0)"
-            : position === labelAt.length - 1 ? "translateX(-100%)"
-            : undefined,
-        }}>
-          {bucketTimeLabel(buckets[index], hourly)}
-        </span>)}
+        {/* 首/尾桶的标签向图内对齐：尾桶直接用 right 锚定，避免窄列下 left:~99% 触发浏览器折行压缩。 */}
+        {labelAt.map((index, position) => {
+          const isFirst = labelAt.length > 1 && position === 0;
+          const isLast = labelAt.length > 1 && position === labelAt.length - 1;
+          return <span key={index} className="mono chart-x" style={
+            isLast
+              ? { left: "auto", right: `${((CHART_W - x(index)) / CHART_W) * 100}%`, transform: "none" }
+              : isFirst
+                ? { left: `${(x(index) / CHART_W) * 100}%`, transform: "none" }
+                : { left: `${(x(index) / CHART_W) * 100}%` }
+          }>
+            {bucketTimeLabel(buckets[index], hourly)}
+          </span>;
+        })}
       </div>
+      {hoverState !== undefined && (
+        <div
+          className={`chart-tooltip mono${hoverState.flipX ? " is-flip-x" : ""}`}
+          style={{ left: hoverState.x, top: hoverState.y }}
+        >
+          <div className="chart-tooltip-title">{bucketTimeLabel(buckets[hoverState.index], hourly)}</div>
+          {series.map((each, idx) => {
+            const val = each.values[hoverState.index];
+            return (
+              <div key={idx} className="chart-tooltip-row">
+                <span className="chart-tooltip-label">
+                  <span className="chart-key chart-key-line" style={{ background: each.color }} />
+                  {labels?.[idx] ?? `#${idx + 1}`}
+                </span>
+                <strong>{val === null || val === undefined ? "—" : yFormat(val)}</strong>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
     {/* 常驻高度的读数条：空的时候也占位，指针进出时下面的内容不会被顶一次
         （timeline-hover 的既有模式）。读数始终显示最近吸附桶的值，没悬停时

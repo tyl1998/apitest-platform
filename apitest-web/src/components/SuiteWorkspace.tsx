@@ -25,7 +25,7 @@ import { usePageContext } from "../hooks/usePageContext";
 import { useNavGuardStore } from "../stores/navGuardStore";
 import { useLimitsStore } from "../stores/limitsStore";
 import { useProjectStore } from "../stores/projectStore";
-import { PageToolbar, toRunStatus } from "../ui";
+import { HelpTip, PageToolbar, toRunStatus } from "../ui";
 import { HistorySidebar } from "./HistorySidebar";
 import { IconButton } from "./IconButton";
 import { ResourceSchedules } from "./ResourceSchedules";
@@ -649,11 +649,10 @@ export function SuiteWorkspace() {
                 需要看到错误原因时点它。
               */}
               <div className="filter-bar">
-                <span className="mono muted">{previewing ? t("filter.searching") : preview ? t("suites.previewTotal", { total: preview.total }) : t("suites.previewIdle")}</span>
+                <span className="mono muted">{previewing ? t("filter.searching") : preview ? t("suites.previewTotal", { total: preview.total }) : t("suites.previewIdle")} <HelpTip text={t("suites.previewHint")} /></span>
                 <span className="filter-spacer" />
                 <button className="btn btn-small" onClick={() => void runPreview()} disabled={previewing || includeInvalid}>{t("suites.previewAgain")}</button>
               </div>
-              <p className="form-note">{t("suites.previewHint")}</p>
               {preview && <>
                 {/* 超上限摊开说：运行会被拒绝，而不是静默截断到 200 个。悬空引用在这里
                     不可能出现——tag/all 按条件现算，`missing` 只属于手动选择。 */}
@@ -679,27 +678,20 @@ export function SuiteWorkspace() {
           <div className="panel-head"><strong>{t("suites.execution")}</strong></div>
           <div className="panel-body">
             <label className="field">
-              <span>{t("suites.concurrency")}</span>
+              <span>{t("suites.concurrency")} <HelpTip text={t("suites.concurrencyHint", { max: concurrencyMax })} /></span>
               <input
                 className="input mono" type="number" min={1} max={concurrencyMax} value={draft.execution.concurrency}
                 onChange={(event) => patch({ execution: { ...draft.execution, concurrency: Math.min(concurrencyMax, Math.max(1, Number(event.target.value) || 1)) } })}
                 style={{ width: 110 }}
               />
             </label>
-            {/* 说清这里不是「几个请求同时在飞」：那个数由平台预算封顶，写大了也不会突破。 */}
-            <p className="form-note">{t("suites.concurrencyHint", { max: concurrencyMax })}</p>
-            {/* 峰值超预算不拒绝运行，但报告里的「并发 N」会被分批打散——不写出来，
-                用户就会把一份分批发出的结果当并发结论。只提「分批」是够的：单个成员要得
-                比整池还多那一档在保存时就被挡住了（请求节点并发 ≤ 流程池容量 ≤ 套件池
-                容量），走不到这里。 */}
             {preview && preview.concurrency.peak > preview.concurrency.budget && <p className="form-note">
               {t("suites.concurrencyBatched", { peak: preview.concurrency.peak, budget: preview.concurrency.budget })}
             </p>}
             <label className="check-field">
               <input type="checkbox" checked={draft.execution.failFast} onChange={(event) => patch({ execution: { ...draft.execution, failFast: event.target.checked } })} />
-              {t("suites.failFast")}
+              {t("suites.failFast")} <HelpTip text={t("suites.failFastHint")} />
             </label>
-            <p className="form-note">{t("suites.failFastHint")}</p>
             <label className="field">
               <span>{t("suites.environmentStrategy")}</span>
               <Select
@@ -732,7 +724,7 @@ export function SuiteWorkspace() {
         {/* 通知设置（P3-11）：终态按开关投递。配置跟套件走——「这个套件跑完了告诉我」
             与「项目的质量指标怎么了」（告警规则页）是两个问题，两处配置互不替代。 */}
         <section className="panel">
-          <div className="panel-head"><strong>{t("suites.notify.title")}</strong></div>
+          <div className="panel-head"><strong>{t("suites.notify.title")} <HelpTip text={t("suites.notify.hint")} /></strong></div>
           <div className="panel-body">
             <div className="check-row">
               <label className="check-field">
@@ -744,7 +736,6 @@ export function SuiteWorkspace() {
                 {t("suites.notify.onFailure")}
               </label>
             </div>
-            <p className="form-note">{t("suites.notify.hint")}</p>
             <label className="field">
               <span>{t("suites.notify.channels")}</span>
               <Select
@@ -762,7 +753,7 @@ export function SuiteWorkspace() {
               <input className="input" value={draft.notify.template?.title ?? ""} onChange={(event) => patch({ notify: { ...draft.notify, template: templateOf(draft.notify, { title: event.target.value }) } })} placeholder={t("suites.notify.templateTitlePlaceholder")} spellCheck={false} />
             </label>
             <label className="field">
-              <span>{t("suites.notify.templateBody")}</span>
+              <span>{t("suites.notify.templateBody")} <HelpTip text={t("suites.notify.templateHint")} /></span>
               <textarea
                 className="input mono"
                 rows={5}
@@ -771,7 +762,6 @@ export function SuiteWorkspace() {
                 placeholder={t("suites.notify.templateBodyPlaceholder")}
                 spellCheck={false}
               />
-              <p className="form-note">{t("suites.notify.templateHint")}</p>
             </label>
           </div>
         </section>

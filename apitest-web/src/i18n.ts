@@ -1315,10 +1315,12 @@ const resources = {
       "system.hint": "管理界面偏好与平台执行器",
       "system.tabPreferences": "个性设置",
       "system.theme": "主题",
-      "system.themeHint": "选择浅色、深色或跟随系统。",
-      "system.themeSystem": "跟随系统",
+      "system.themeHint": "选择浅色、松林绿或深色，默认记住你上一次的设置。",
       "system.themeLight": "浅色",
+      "system.themeForest": "松林绿",
       "system.themeDark": "深色",
+      "themeSwitch.tooltip": "当前：{{current}} · 点击切换为「{{next}}」",
+      "themeSwitch.aria": "切换主题（当前：{{current}}）",
       "system.language": "语言",
       "system.languageHint": "切换平台框架文案语言。",
       "system.restore": "恢复上次页面",
@@ -1697,8 +1699,8 @@ const resources = {
       "assistantDrawer.language": "语言",
       "assistantDrawer.rerollAvatar": "换一个形象",
       "assistantCmd.themeValue_light": "浅色",
+      "assistantCmd.themeValue_forest": "松林绿",
       "assistantCmd.themeValue_dark": "深色",
-      "assistantCmd.themeValue_system": "跟随系统",
 
       /* ── P9-4b：抽屉「设置」卡（我的 agent——用户级凭据）────────────────────── */
 
@@ -1723,7 +1725,7 @@ const resources = {
       /* ── P9-5：本地指令表（指令回执 / 拦截提示的系统气泡文案）────────────────── */
 
       "assistantCmd.helpTitle": "本地指令（在本地执行，不经过 AI，上游停机也可用）：",
-      "assistantCmd.helpTheme": "/主题 深色｜浅色｜系统 —— 切换主题",
+      "assistantCmd.helpTheme": "/主题 浅色｜松林绿｜深色 —— 切换主题",
       "assistantCmd.helpLanguage": "/语言 中文｜英文 —— 切换界面语言",
       "assistantCmd.helpOpen": "/打开 <页面> —— 跳转页面，如：/打开 接口管理",
       "assistantCmd.helpProject": "/项目 —— 查看当前项目与切换方式",
@@ -1742,7 +1744,7 @@ const resources = {
       "assistantCmd.cmdPassword": "改密码（本地表单）",
       "assistantCmd.cmdLogout": "退出登录",
       "assistantCmd.cmdHelp": "显示指令表",
-      "assistantCmd.hintTheme": "深色｜浅色｜系统",
+      "assistantCmd.hintTheme": "浅色｜松林绿｜深色",
       "assistantCmd.hintLanguage": "中文｜英文",
       "assistantCmd.hintOpen": "<页面>",
       "assistantCmd.langValue_zh": "简体中文",
@@ -4718,10 +4720,12 @@ const resources = {
       "system.hint": "Manage interface preferences and platform workers",
       "system.tabPreferences": "Preferences",
       "system.theme": "Theme",
-      "system.themeHint": "Choose light, dark, or follow the system.",
-      "system.themeSystem": "Follow system",
+      "system.themeHint": "Choose Light, Pine Forest, or Dark. Your last choice is remembered.",
       "system.themeLight": "Light",
+      "system.themeForest": "Pine Forest",
       "system.themeDark": "Dark",
+      "themeSwitch.tooltip": "Current: {{current}} · Click to switch to {{next}}",
+      "themeSwitch.aria": "Switch theme (current: {{current}})",
       "system.language": "Language",
       "system.languageHint": "Switch the language of the framework copy.",
       "system.restore": "Restore last page",
@@ -5102,8 +5106,8 @@ const resources = {
       "assistantDrawer.language": "Language",
       "assistantDrawer.rerollAvatar": "New look",
       "assistantCmd.themeValue_light": "Light",
+      "assistantCmd.themeValue_forest": "Pine Forest",
       "assistantCmd.themeValue_dark": "Dark",
-      "assistantCmd.themeValue_system": "System",
 
       /* ── P9-4b: the drawer's Settings card (my agent — user-level credentials) ── */
 
@@ -5128,7 +5132,7 @@ const resources = {
       /* ── P9-5: local command table (system-bubble copy for receipts / interception) ── */
 
       "assistantCmd.helpTitle": "Local commands (run locally, never sent to the AI — they work even when the upstream is down):",
-      "assistantCmd.helpTheme": "/theme dark｜light｜system — switch the theme",
+      "assistantCmd.helpTheme": "/theme light｜forest｜dark — switch the theme",
       "assistantCmd.helpLanguage": "/language zh｜en — switch the interface language",
       "assistantCmd.helpOpen": "/open <page> — navigate, e.g. /open endpoints",
       "assistantCmd.helpProject": "/project — show the current project and how to switch",
@@ -5147,7 +5151,7 @@ const resources = {
       "assistantCmd.cmdPassword": "Change password (local form)",
       "assistantCmd.cmdLogout": "Log out",
       "assistantCmd.cmdHelp": "Show the command list",
-      "assistantCmd.hintTheme": "dark｜light｜system",
+      "assistantCmd.hintTheme": "light｜forest｜dark",
       "assistantCmd.hintLanguage": "zh｜en",
       "assistantCmd.hintOpen": "<page>",
       "assistantCmd.langValue_zh": "简体中文",

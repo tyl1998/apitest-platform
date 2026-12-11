@@ -11,7 +11,7 @@ import { GitCredentialModal } from "./GitCredentialModal";
 import { VersionHistoryDrawer } from "./VersionHistoryDrawer";
 import { apiMessage } from "./DataSourceList";
 import { RepoPageHead, RepoTabs } from "./RepoShell";
-import { PageToolbar } from "../ui";
+import { HelpTip, PageToolbar } from "../ui";
 import { useThemeMode } from "../theme";
 import { useCanWrite } from "../hooks/useMyRole";
 import { usePageContext } from "../hooks/usePageContext";
@@ -461,11 +461,8 @@ export function CiTaskEditor() {
       </div>
 
       <section className="panel">
-        <div className="panel-head"><strong>{t("ciTasks.steps")}</strong></div>
+        <div className="panel-head"><strong>{t("ciTasks.steps")} <HelpTip text={t("ciTasks.stepsHint")} /></strong></div>
         <div className="panel-body">
-          <p className="form-note">{t("ciTasks.stepsHint")}</p>
-          {/* Monaco + shell 高亮（P4.5-14 反馈 3），**不做补全**：脚本节点那边补的是平台自己的
-              `ctx` 契约，shell 命令没有等价物，硬做只能补一堆猜的 pytest 参数。 */}
           <ShellCodeEditor value={steps} onChange={setSteps} height="220px" theme={mode === "dark" ? "vs-dark" : "light"} />
           {/* 报告目录是从上面这段命令里解析出来的，不是一个独立输入框（P4.5-14 反馈 7）。 */}
           <p className={parseAllureDir(steps) ? "form-note" : "form-error"}>
@@ -484,7 +481,7 @@ export function CiTaskEditor() {
       </summary>
       <div className="panel-body">
         <div className="form-grid">
-          <label className="field"><span>{t("ciTasks.sandboxMode")}</span>
+          <label className="field"><span>{t("ciTasks.sandboxMode")} <HelpTip text={`${t("ciTasks.sandboxContainerHint")} ${t("ciTasks.workspaceNote")}`} /></span>
             <Select
               value={sandboxMode}
               onChange={(value) => setSandboxMode(value)}
@@ -502,49 +499,36 @@ export function CiTaskEditor() {
             <input className="input mono" value={image} onChange={(event) => setImage(event.target.value)} placeholder="python:3.11-slim" />
           </label>}
         </div>
-        {/* 进程档是一个**信任声明**而不是「轻量模式」（边界 15）：选它等于声明信任这个仓库
-            里的任意脚本，因为没有文件系统与网络隔离，而那台机器上有平台下发的 clone 凭据。 */}
-        <p className={sandboxMode === "process" ? "form-error" : "form-note"}>
-          {sandboxMode === "process" ? t("ciTasks.sandboxProcessWarning") : t("ciTasks.sandboxContainerHint")}
-        </p>
-        <p className="form-note">{t("ciTasks.workspaceNote")}</p>
+        {sandboxMode === "process" && <p className="form-error">{t("ciTasks.sandboxProcessWarning")}</p>}
         {labelHasNoRunner && <p className="form-error">{t("ciTasks.labelNoRunner", { label: runnerLabel.trim() })}</p>}
 
         <div className="form-grid">
-          <label className="field"><span>{t("ciTasks.cachePaths")}</span>
+          <label className="field"><span>{t("ciTasks.cachePaths")} <HelpTip text={t("ciTasks.cacheHint")} /></span>
             <textarea className="input kv-text" style={{ minHeight: 80 }} value={cachePaths} onChange={(event) => setCachePaths(event.target.value)} spellCheck={false} placeholder={".venv\n.cache/pip"} />
           </label>
           <label className="field"><span>{t("ciTasks.cacheKeyFiles")}</span>
             <textarea className="input kv-text" style={{ minHeight: 80 }} value={cacheKeyFiles} onChange={(event) => setCacheKeyFiles(event.target.value)} spellCheck={false} placeholder="requirements.txt" />
           </label>
         </div>
-        <p className="form-note">{t("ciTasks.cacheHint")}</p>
 
         <label className="check-field">
           <input type="checkbox" checked={sdkIngestEnabled} onChange={(event) => setSdkIngestEnabled(event.target.checked)} />
-          {t("ciTasks.sdkIngest")}
+          {t("ciTasks.sdkIngest")} <HelpTip text={t("ciTasks.sdkIngestHint")} />
         </label>
-        <p className="form-note">{t("ciTasks.sdkIngestHint")}</p>
 
         <label className="field"><span>{t("ciTasks.timeout")}</span>
           <input className="input mono" type="number" min={1} max={MAX_TIMEOUT_MINUTES} value={timeoutMinutes} onChange={(event) => setTimeoutMinutes(Number(event.target.value))} />
         </label>
 
-        {/* 串行执行（P4.5-12）：默认开。语义是排队不是拒绝——触发照常受理，只是要等前一条
-            跑完。关掉它意味着声明「这个仓库的用例并发跑两遍互不干扰」。 */}
         <label className="check-field">
           <input type="checkbox" checked={singleConcurrency} onChange={(event) => setSingleConcurrency(event.target.checked)} />
-          {t("ciTasks.singleConcurrency")}
+          {t("ciTasks.singleConcurrency")} <HelpTip text={t(singleConcurrency ? "ciTasks.singleConcurrencyHint" : "ciTasks.singleConcurrencyOffHint")} />
         </label>
-        <p className="form-note">{t(singleConcurrency ? "ciTasks.singleConcurrencyHint" : "ciTasks.singleConcurrencyOffHint")}</p>
 
-        {/* 停用是「保留执行历史的封存」（删除会级联掉全部 run；停用只是拒绝新触发，
-            通知与历史都还在）。删除确认框里那句「要留历史就停用」指的就是这个勾。 */}
         <label className="check-field">
           <input type="checkbox" checked={enabled} onChange={(event) => setEnabled(event.target.checked)} />
-          {t("ciTasks.enabled")}
+          {t("ciTasks.enabled")} <HelpTip text={t("ciTasks.enabledHint")} />
         </label>
-        <p className="form-note">{t("ciTasks.enabledHint")}</p>
       </div>
     </details>
 
@@ -575,7 +559,7 @@ export function CiTaskEditor() {
     {/* 通知面板（P4.5-12 随抽屉落地，随本页搬家，组件内的表单控件原样）：与套件详情页
         同一套配置形状（开关 + 渠道 + 可覆盖模版），只有占位符词表是 CI 语境的。 */}
     <section className="panel">
-      <div className="panel-head"><strong>{t("ciTasks.notify.title")}</strong></div>
+      <div className="panel-head"><strong>{t("ciTasks.notify.title")} <HelpTip text={t("ciTasks.notify.hint")} /></strong></div>
       <div className="panel-body">
         <div className="check-row">
           <label className="check-field">
@@ -587,7 +571,6 @@ export function CiTaskEditor() {
             {t("ciTasks.notify.onFailure")}
           </label>
         </div>
-        <p className="form-note">{t("ciTasks.notify.hint")}</p>
         <label className="field">
           <span>{t("ciTasks.notify.channels")}</span>
           <Select
@@ -611,7 +594,7 @@ export function CiTaskEditor() {
           />
         </label>
         <label className="field">
-          <span>{t("ciTasks.notify.templateBody")}</span>
+          <span>{t("ciTasks.notify.templateBody")} <HelpTip text={t("ciTasks.notify.templateHint")} /></span>
           <textarea
             className="input mono"
             rows={5}
@@ -620,7 +603,6 @@ export function CiTaskEditor() {
             placeholder={t("ciTasks.notify.templateBodyPlaceholder")}
             spellCheck={false}
           />
-          <p className="form-note">{t("ciTasks.notify.templateHint")}</p>
         </label>
       </div>
     </section>

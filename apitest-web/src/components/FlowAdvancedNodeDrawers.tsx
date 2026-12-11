@@ -12,7 +12,7 @@ import { KeyValueEditor, fromPairs, toPairs, type Pair } from "./KeyValueEditor"
 import { NestedStepList } from "./NestedStepList";
 import { RunStatusTag } from "./RunStatusTag";
 import { VariableField } from "./VariableField";
-import { toRunStatus } from "../ui";
+import { HelpTip, toRunStatus } from "../ui";
 import type { FlowNodeDrawerProps } from "./FlowNodeDrawer";
 
 /** 画布容器最多框住几步——上限与后端 MAX_LOOP_BODY_NODES 一致。 */
@@ -148,7 +148,7 @@ export function WaitNodeDrawer({ projectId, flowId, node, variables, evidence, o
   return <Drawer title={t("flows.nodeTitle")} open onClose={onClose} width={640} extra={<DrawerActions running={running} onRun={() => void run()} onDelete={onDelete} />}>
     <NodeHeader node={node} placeholder={t("flows.waitNodeNamePlaceholder")} onChange={onChange} />
     <label className="field" style={{ marginTop: 12, maxWidth: 240 }}>
-      <span>{t("flows.waitSeconds")}</span>
+      <span>{t("flows.waitSeconds")} <HelpTip text={t("flows.waitNodeHint", { max: maxSeconds })} /></span>
       <input
         className="input mono"
         type="number"
@@ -158,12 +158,10 @@ export function WaitNodeDrawer({ projectId, flowId, node, variables, evidence, o
         value={Number.isFinite(seconds) ? seconds : ""}
         onChange={(event) => {
           const next = Number(event.target.value);
-          /* 毫秒是存储单位，秒只是输入单位；四舍五入避免 1.1*1000 出现浮点尾数。 */
           onChange({ ...node, waitMs: Number.isFinite(next) ? Math.min(maxSeconds * 1000, Math.round(next * 1000)) : 0 });
         }}
       />
     </label>
-    <p className="form-note">{t("flows.waitNodeHint", { max: maxSeconds })}</p>
 
     {result && <section className="panel" style={{ marginTop: 16 }}>
       <div className="panel-head">
@@ -206,12 +204,11 @@ function FlowReferenceFields<T extends SubflowFlowNode>({ node, flows, options, 
 
   return <>
     <label className="field" style={{ marginTop: 12 }}>
-      <span>{t("flows.referencedFlow")}</span>
+      <span>{t("flows.referencedFlow")} <HelpTip text={t("flows.referenceNote")} /></span>
       <Select
         value={node.flowId || undefined}
         onChange={(flowId) => onChange({ ...node, flowId, flowName: flows.find((flow) => flow.id === flowId)?.name })}
         options={[
-          /* 引用的流程可能已被删除：保留快照名，而不是显示一个空控件让人以为引用丢了。 */
           ...(node.flowId && !flows.some((flow) => flow.id === node.flowId)
             ? [{ value: node.flowId, label: node.flowName ?? node.flowId }]
             : []),
@@ -222,8 +219,6 @@ function FlowReferenceFields<T extends SubflowFlowNode>({ node, flows, options, 
         style={{ width: "100%" }}
       />
     </label>
-    {/* 引用而非快照，说明白：改子流程会影响所有调用方——这正是它存在的理由。 */}
-    <p className="form-note">{t("flows.referenceNote")}</p>
     {selected && !selected.nodeCount && <p className="form-error">{t("flows.referencedFlowEmpty")}</p>}
 
     <KeyValueEditor
@@ -237,7 +232,7 @@ function FlowReferenceFields<T extends SubflowFlowNode>({ node, flows, options, 
     />
 
     <div className="field" style={{ marginTop: 16 }}>
-      <span>{t("flows.subflowOutputs")}</span>
+      <span>{t("flows.subflowOutputs")} <HelpTip text={publishAll ? t("flows.outputsAllHint") : t("flows.outputsPickHint")} /></span>
       <Select
         value={publishAll ? "all" : "pick"}
         onChange={(mode) => onChange({ ...node, outputs: mode === "all" ? undefined : [] })}
@@ -267,7 +262,6 @@ function FlowReferenceFields<T extends SubflowFlowNode>({ node, flows, options, 
         <Plus size={14} />{t("flows.addOutput")}
       </button>
     </>}
-    <p className="form-note">{publishAll ? t("flows.outputsAllHint") : t("flows.outputsPickHint")}</p>
   </>;
 }
 
@@ -361,7 +355,7 @@ export function LoopNodeDrawer({ projectId, flowId, node, nodes, edges, variable
 
     <div className="form-grid" style={{ marginTop: 12 }}>
       <label className="field">
-        <span>{t("flows.loopMode")}</span>
+        <span>{t("flows.loopMode")} <HelpTip text={t("flows.loopNodeHint", { max: maxIterations })} /></span>
         <Select
           value={node.mode}
           onChange={(mode) => onChange({
@@ -407,7 +401,7 @@ export function LoopNodeDrawer({ projectId, flowId, node, nodes, edges, variable
         <input className="input mono" value={node.indexVariable} onChange={(event) => onChange({ ...node, indexVariable: event.target.value })} placeholder="index" />
       </label>
       <label className="field">
-        <span>{t("flows.loopConcurrency")}</span>
+        <span>{t("flows.loopConcurrency")} <HelpTip text={t("flows.loopConcurrencyHint")} /></span>
         <input
           className="input mono" type="number" min={1} max={maxLoopConcurrency}
           value={node.concurrency ?? 1}
@@ -415,13 +409,9 @@ export function LoopNodeDrawer({ projectId, flowId, node, nodes, edges, variable
         />
       </label>
     </div>
-    <p className="form-note">{t("flows.loopNodeHint", { max: maxIterations })}</p>
-    {(node.concurrency ?? 1) > 1 && <p className="form-note">{t("flows.loopConcurrencyHint")}</p>}
 
-    {/* 体内步骤由**画布**管理：拖进框、或点框上的 + 添加，双击框内的步骤编辑它。
-        这里只报数并说明入口，不再放第二套增删——两套入口迟早会给出不同的结果。 */}
     <div className="field" style={{ marginTop: 16 }}>
-      <span>{t("flows.loopBodySteps")}（{bodySteps.length}/{MAX_LOOP_BODY}）</span>
+      <span>{t("flows.loopBodySteps")}（{bodySteps.length}/{MAX_LOOP_BODY}） <HelpTip text={t("flows.loopBodyCanvasHint")} /></span>
       <div className="loop-body-list">
         {bodySteps.map((step, index) => <div className="loop-body-row" key={step.id}>
           <span className="mono muted">{index + 1}</span>
@@ -432,13 +422,10 @@ export function LoopNodeDrawer({ projectId, flowId, node, nodes, edges, variable
         {!bodySteps.length && <p className="form-note">{t("flows.loopBodyEmpty")}</p>}
       </div>
       {bodySteps.length >= MAX_LOOP_BODY && <p className="form-error">{t("flows.loopBodyFull", { count: MAX_LOOP_BODY })}</p>}
-      <p className="form-note">{t("flows.loopBodyCanvasHint")}</p>
     </div>
 
-    {/* 循环出参：体内成功步骤写回的变量按迭代收集成数组。「未声明」与「空」不同：
-        未声明 = 全部收集，空 = 一个都不收集。 */}
     <div className="field" style={{ marginTop: 16 }}>
-      <span>{t("flows.loopOutputs")}</span>
+      <span>{t("flows.loopOutputs")} <HelpTip text={node.outputs === undefined ? t("flows.loopOutputsAllHint") : t("flows.outputsPickHint")} /></span>
       <Select
         value={node.outputs === undefined ? "all" : "pick"}
         onChange={(mode) => onChange({ ...node, outputs: mode === "all" ? undefined : [] })}
@@ -462,7 +449,6 @@ export function LoopNodeDrawer({ projectId, flowId, node, nodes, edges, variable
           <Plus size={14} />{t("flows.addOutput")}
         </button>
       </>}
-      <p className="form-note">{node.outputs === undefined ? t("flows.loopOutputsAllHint") : t("flows.outputsPickHint")}</p>
     </div>
 
     {result && <section className="panel" style={{ marginTop: 16 }}>

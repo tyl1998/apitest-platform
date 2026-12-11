@@ -2,9 +2,10 @@ import { useEffect, useState } from "react";
 import { Select } from "antd";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Activity, CheckCircle2, RefreshCw, ShieldAlert, Target } from "lucide-react";
 import { api, isStatsTimeoutError, type AttributionSourceFilter, type SampleScope, type StatsFailures, type StatsFlaky, type StatsOverview, type StatsTopNDim, type StatsTrendBucket, type TriggerSource } from "../api";
 import { useProjectStore } from "../stores/projectStore";
-import { Delta, Empty, PageToolbar, Readout } from "../ui";
+import { Delta, Empty, HelpTip, PageToolbar, Readout } from "../ui";
 import { Donut, LineChart, StackedBars } from "./charts";
 
 /**
@@ -268,15 +269,13 @@ export function Trends() {
   return <main className="content content-split">
     <PageToolbar>
     <div className="page-head">
-      <div><h1>{t("trends.title")}</h1><p>{t("trends.hint")}</p></div>
+      <div><h1>{t("trends.title")}</h1></div>
       <div className="tabs" role="tablist" style={{ paddingInline: 0, marginBottom: 0 }}>
         {WINDOWS.map((each) => <button
           key={each}
           role="tab"
           aria-selected={days === each}
           className={`tab${days === each ? " is-active" : ""}`}
-          /* 合并式更新：切窗口不抹掉 topN（切 tab 丢掉另一个 tab 的选择，两处都会
-             被当成「点了没反应」。默认档 30d 不写进地址栏——与既有 range 约定同款。 */
           onClick={() => setSearchParams((current) => {
             const next = new URLSearchParams(current);
             if (each === 30) next.delete("days"); else next.set("days", String(each));
@@ -286,10 +285,7 @@ export function Trends() {
       </div>
     </div>
 
-    <div className="filter-bar">
-      {/* 口径选择（三态，segmented 而不是第二排下划线 tab——同页两排下划线 tab
-          4.5 否决过）。说明文字按口径切换且必须留着：两种耗时混在一条曲线上时，
-          「为什么 p90 突然掉了一半」只有这一句能解释。 */}
+    <div className="filter-bar" style={{ marginBottom: 0 }}>
       <div className="segmented" role="tablist">
         {(["platform", "repo", "all"] as const).map((each) => (
           <button
@@ -301,6 +297,7 @@ export function Trends() {
           >{t(`trends.scope.${each}`)}</button>
         ))}
       </div>
+      <HelpTip text={`${t(`trends.scopeHint.${scope}`)}${triggerSource !== "all" ? ` ${t("trends.triggerNote")}` : ""}`} />
       <Select
         value={triggerSource}
         onChange={setTriggerSource}
@@ -314,15 +311,14 @@ export function Trends() {
         ]}
       />
       <span className="filter-spacer" />
-      <button className="btn" onClick={() => setRevision((current) => current + 1)}>{t("trends.refresh")}</button>
+      <button className="btn" onClick={() => setRevision((current) => current + 1)}><RefreshCw size={13} />{t("trends.refresh")}</button>
     </div>
     </PageToolbar>
 
     <div className="list-card">
     <div className="list-scroll">
-    <p className="form-note">{t(`trends.scopeHint.${scope}`)}{triggerSource !== "all" ? ` ${t("trends.triggerNote")}` : ""}</p>
 
-    {/* ── 段一：Readout 行（执行面四读数 + delta，overview 独立请求） ── */}
+    {/* ── 段一：Readout 行 ── */}
     {overviewState === "timeout" && <SectionTimeout onRefresh={() => setRevision((current) => current + 1)} />}
     {overviewState === "error" && <p className="form-error">{t("trends.loadFailed")}</p>}
     {overviewState === "loading" && <p className="muted">{t("common.loading")}</p>}
@@ -331,16 +327,17 @@ export function Trends() {
         <Readout
           label={t("trends.readoutExecutions")}
           value={overview.executions.total}
+          icon={<Activity size={13} />}
           onClick={() => navigate(reportUrl())}
           extra={<Delta value={overview.delta.executions} tip={t("trends.deltaTip")} />}
         />
-        {/* 执行级口径在标签上看不出来（2026-09-10 验收反馈「统计的是什么通过了」）：
-            悬停说明按当前口径解释样本单位与分母。分边下钻（通过 x / 失败 x）与
-            看板同款——两边各带 status，时间窗是当前统计窗。 */}
         <Readout
           label={t("suiteReports.passRate")}
           value={overview.executions.passRate === null ? "—" : overview.executions.passRate.toFixed(1)}
           unit={overview.executions.passRate === null ? undefined : "%"}
+          tone={overview.executions.passRate !== null ? (overview.executions.passRate >= 85 ? "pass" : overview.executions.passRate < 60 ? "fail" : undefined) : undefined}
+          progress={overview.executions.passRate}
+          icon={<CheckCircle2 size={13} />}
           tip={t(`trends.passRateTip.${scope}`)}
           drill={{
             sides: [
@@ -353,6 +350,8 @@ export function Trends() {
         <Readout
           label={t("trends.readoutFailed")}
           value={overview.executions.failedCount}
+          tone={overview.executions.failedCount > 0 ? "fail" : undefined}
+          icon={<ShieldAlert size={13} />}
           onClick={() => navigate(reportUrl("failed"))}
           extra={<Delta value={overview.delta.failed} goodWhenUp={false} tip={t("trends.deltaTip")} />}
         />
@@ -360,6 +359,8 @@ export function Trends() {
           label={t("trends.readoutAttribution")}
           value={overview.attribution.coverageRate === null ? "—" : overview.attribution.coverageRate.toFixed(1)}
           unit={overview.attribution.coverageRate === null ? undefined : "%"}
+          progress={overview.attribution.coverageRate}
+          icon={<Target size={13} />}
           tip={t("trends.attributionTip")}
           drill={{
             sides: [
@@ -371,159 +372,148 @@ export function Trends() {
           extra={<Delta value={overview.delta.attributionCoverageRate} kind="pp" goodWhenUp tip={t("trends.deltaTip")} />}
         />
       </div>
-      {/* 触发源分布（12.3「自动化真的在自动跑吗」）：overview 顺带带出，一行事实格
-          而不是第五个 readout——它是执行量的切面，不是另一个量。 */}
-      <p className="form-note mono">
-        {t("trends.triggerLine")}{overview.triggerSources.map((each) => ` ${triggerLabel[each.source]} ${each.count}`).join(" ·")}
-      </p>
+      {overview.triggerSources.length > 0 && (
+        <p className="form-note mono" style={{ marginTop: "-6px", marginBottom: "4px" }}>
+          {t("trends.triggerLine")}{overview.triggerSources.map((each) => ` ${triggerLabel[each.source]} ${each.count}`).join(" ·")}
+        </p>
+      )}
     </>}
 
-    {/* ── 段二：趋势区（折线 + 堆叠柱，trend 独立请求） ── */}
+    {/* ── 段二：趋势与归因 2×2 Bento 网格 ── */}
     {trendState === "timeout" && <SectionTimeout onRefresh={() => setRevision((current) => current + 1)} />}
     {trendState === "error" && <p className="form-error">{t("trends.loadFailed")}</p>}
     {trendState === "loading" && <p className="muted">{t("common.loading")}</p>}
-    {buckets && <>
-      <section className="panel">
-        <div className="panel-head"><strong>{t("trends.passRateTitle")}</strong>
-          <ul className="chart-legend">
-            <li><span className="chart-key" style={{ background: "var(--pass)" }} />{t("suiteReports.passRate")}</li>
-          </ul>
-        </div>
-        <div className="panel-body">
-          {settled.length
-            ? <LineChart
-                buckets={buckets.map((bucket) => bucket.bucket)}
-                series={[{ values: buckets.map((bucket) => bucket.passRate), color: "var(--pass)", width: 1.8 }]}
-                labels={[t("suiteReports.passRate")]}
-                yMax={100}
-                yFormat={(value) => `${value}%`}
-                hourly={hourly}
-                yTicks={[0, 50, 100]}
-                onBucketClick={drillBucket}
-                ariaLabel={t("trends.passRateTitle")}
-              />
-            : <p className="form-note">{t("trends.noData")}</p>}
-        </div>
-      </section>
+    <div className="chart-bento">
+      {buckets && <>
+        <section className="panel">
+          <div className="panel-head"><strong>{t("trends.passRateTitle")}</strong>
+            <ul className="chart-legend">
+              <li><span className="chart-key" style={{ background: "var(--pass)" }} />{t("suiteReports.passRate")}</li>
+            </ul>
+          </div>
+          <div className="panel-body">
+            {settled.length
+              ? <LineChart
+                  buckets={buckets.map((bucket) => bucket.bucket)}
+                  series={[{ values: buckets.map((bucket) => bucket.passRate), color: "var(--pass)", width: 1.8 }]}
+                  labels={[t("suiteReports.passRate")]}
+                  yMax={100}
+                  yFormat={(value) => `${value}%`}
+                  hourly={hourly}
+                  yTicks={[0, 50, 100]}
+                  onBucketClick={drillBucket}
+                  ariaLabel={t("trends.passRateTitle")}
+                />
+              : <p className="form-note">{t("trends.noData")}</p>}
+          </div>
+        </section>
+
+        <section className="panel">
+          <div className="panel-head"><strong>{t("trends.volumeTitle")}</strong>
+            <ul className="chart-legend">
+              <li><span className="chart-key" style={{ background: "var(--pass)" }} />{t("status.pass")}</li>
+              <li><span className="chart-key" style={{ background: "var(--fail)" }} />{t("status.fail")}</li>
+            </ul>
+          </div>
+          <div className="panel-body">
+            <StackedBars
+              buckets={buckets.map((bucket) => ({
+                bucket: bucket.bucket,
+                values: [bucket.successCount, bucket.failedCount],
+                total: bucket.total,
+              }))}
+              layers={[{ color: "var(--pass)" }, { color: "var(--fail)" }]}
+              labels={[t("status.pass"), t("status.fail")]}
+              hourly={hourly}
+              hourlyLabels={(count) => count <= 10}
+              onBucketClick={drillBucket}
+              ariaLabel={t("trends.volumeTitle")}
+            />
+          </div>
+        </section>
+
+        <section className="panel">
+          <div className="panel-head"><strong>{t("trends.durationTitle")}</strong>
+            <ul className="chart-legend">
+              <li><span className="chart-key chart-key-line" style={{ background: "var(--ink)" }} />{t("trends.p50")}</li>
+              <li><span className="chart-key chart-key-line" style={{ background: "var(--ink-2)" }} />{t("trends.p90")}</li>
+              <li><span className="chart-key chart-key-line" style={{ background: "var(--ink-3)" }} />{t("trends.p99")}</li>
+            </ul>
+          </div>
+          <div className="panel-body">
+            {!withQuantiles && <p className="form-note">{t("trends.quantileWindowHint")}</p>}
+            {withQuantiles && (settled.some((bucket) => bucket.p50 !== null)
+              ? <LineChart
+                  buckets={buckets.map((bucket) => bucket.bucket)}
+                  series={[
+                    { values: buckets.map((bucket) => bucket.p50), color: "var(--ink)", width: 1.8 },
+                    { values: buckets.map((bucket) => bucket.p90), color: "var(--ink-2)" },
+                    { values: buckets.map((bucket) => bucket.p99), color: "var(--ink-3)", dash: "4 3" },
+                  ]}
+                  labels={[t("trends.p50"), t("trends.p90"), t("trends.p99")]}
+                  yMax={Math.max(1, ...buckets.map((bucket) => bucket.p99 ?? 0))}
+                  yFormat={(value) => (value >= 1000 ? `${(value / 1000).toFixed(0)}s` : `${Math.round(value)}ms`)}
+                  hourly={hourly}
+                  yTicks={[0, Math.round(Math.max(1, ...buckets.map((bucket) => bucket.p99 ?? 0)) / 2), Math.round(Math.max(1, ...buckets.map((bucket) => bucket.p99 ?? 0)))]}
+                  onBucketClick={drillBucket}
+                  ariaLabel={t("trends.durationTitle")}
+                />
+              : <p className="form-note">{t("trends.noData")}</p>)}
+          </div>
+        </section>
+      </>}
 
       <section className="panel">
-        <div className="panel-head"><strong>{t("trends.volumeTitle")}</strong>
-          <ul className="chart-legend">
-            <li><span className="chart-key" style={{ background: "var(--pass)" }} />{t("status.pass")}</li>
-            <li><span className="chart-key" style={{ background: "var(--fail)" }} />{t("status.fail")}</li>
-          </ul>
-        </div>
-        <div className="panel-body">
-          <StackedBars
-            buckets={buckets.map((bucket) => ({
-              bucket: bucket.bucket,
-              values: [bucket.successCount, bucket.failedCount],
-              total: bucket.total,
-            }))}
-            layers={[{ color: "var(--pass)" }, { color: "var(--fail)" }]}
-            labels={[t("status.pass"), t("status.fail")]}
-            hourly={hourly}
-            hourlyLabels={(count) => count <= 10}
-            onBucketClick={drillBucket}
-            ariaLabel={t("trends.volumeTitle")}
+        <div className="panel-head">
+          <strong>{t("trends.attributionTitle")}</strong>
+          <Select
+            value={attributionSource}
+            onChange={(next) => setAttributionSource(next)}
+            style={{ width: 150 }}
+            options={[
+              { value: "all", label: t("trends.attributionSourceAll") },
+              { value: "human", label: t("trends.attributionSourceHuman") },
+              { value: "mcp", label: t("trends.attributionSourceMcp") },
+            ]}
           />
         </div>
-      </section>
-
-      <section className="panel">
-        <div className="panel-head"><strong>{t("trends.durationTitle")}</strong>
-          <ul className="chart-legend">
-            <li><span className="chart-key chart-key-line" style={{ background: "var(--ink)" }} />{t("trends.p50")}</li>
-            <li><span className="chart-key chart-key-line" style={{ background: "var(--ink-2)" }} />{t("trends.p90")}</li>
-            <li><span className="chart-key chart-key-line" style={{ background: "var(--ink-3)" }} />{t("trends.p99")}</li>
-          </ul>
-        </div>
         <div className="panel-body">
-          {/* 分位数只在 ≤30d 窗口提供（边界 23：排序成本随窗口线性涨，砍它是零 UX
-              损失的省法）——深挖窗口里这一格解释为什么是空的，而不是静默消失。 */}
-          {!withQuantiles && <p className="form-note">{t("trends.quantileWindowHint")}</p>}
-          {withQuantiles && (settled.some((bucket) => bucket.p50 !== null)
-            ? <LineChart
-                buckets={buckets.map((bucket) => bucket.bucket)}
-                series={[
-                  { values: buckets.map((bucket) => bucket.p50), color: "var(--ink)", width: 1.8 },
-                  { values: buckets.map((bucket) => bucket.p90), color: "var(--ink-2)" },
-                  { values: buckets.map((bucket) => bucket.p99), color: "var(--ink-3)", dash: "4 3" },
-                ]}
-                labels={[t("trends.p50"), t("trends.p90"), t("trends.p99")]}
-                yMax={Math.max(1, ...buckets.map((bucket) => bucket.p99 ?? 0))}
-                yFormat={(value) => (value >= 1000 ? `${(value / 1000).toFixed(0)}s` : `${Math.round(value)}ms`)}
-                hourly={hourly}
-                yTicks={[0, Math.round(Math.max(1, ...buckets.map((bucket) => bucket.p99 ?? 0)) / 2), Math.round(Math.max(1, ...buckets.map((bucket) => bucket.p99 ?? 0)))]}
-                /* 空桶两侧由底座补虚线（2026-09-20 走查：没数据的段要能看出趋势，
-                   用线型表达「推断」而不是断成碎段）；「这个桶没样本」仍由读数条
-                   的「—」表达。 */
-                onBucketClick={drillBucket}
-                ariaLabel={t("trends.durationTitle")}
-              />
-            : <p className="form-note">{t("trends.noData")}</p>)}
+          {failuresState === "timeout" && <SectionTimeout onRefresh={() => setRevision((current) => current + 1)} />}
+          {failuresState === "error" && <p className="form-error">{t("trends.loadFailed")}</p>}
+          {failuresState === "loading" && <p className="muted">{t("common.loading")}</p>}
+          {failures && <>
+            {donutSegments.length
+              ? <Donut
+                  centerLabel={t("trends.summaryFailed")}
+                  segments={donutSegments}
+                  onSliceClick={(index) => drillAttribution(donutSegments[index].code)}
+                />
+              : <p className="form-note">{t(attributionSource === "all" ? "trends.noFailures" : "trends.noFailuresInSource")}</p>}
+            {failures.attribution.failedTargets > 0 && <p className="form-note">
+              {t("trends.attributionLine", {
+                attributed: failures.attribution.attributed,
+                failed: failures.attribution.failedTargets,
+                unattributed: failures.attribution.unattributed,
+                rate: failures.attribution.coverageRate === null ? "—" : `${failures.attribution.coverageRate.toFixed(1)}%`,
+              })}
+              {attributionSource !== "all" && ` ${t("trends.attributionSourceNote", {
+                source: t(attributionSource === "human" ? "trends.attributionSourceHuman" : "trends.attributionSourceMcp"),
+              })}`}
+            </p>}
+          </>}
         </div>
       </section>
-    </>}
-
-    {/* ── 段三：归因与榜单区（failures + flaky 两个独立请求） ── */}
-    <section className="panel">
-      <div className="panel-head">
-        <strong>{t("trends.attributionTitle")}</strong>
-        {/* 来源筛选（P8-7，边界 8）：「这个分类是 AI 打的还是人打的」。筛了来源后
-            覆盖率行与环都只统计该来源（未归因行不进视图——提示文案写明）。 */}
-        <Select
-          value={attributionSource}
-          onChange={(next) => setAttributionSource(next)}
-          style={{ width: 150 }}
-          options={[
-            { value: "all", label: t("trends.attributionSourceAll") },
-            { value: "human", label: t("trends.attributionSourceHuman") },
-            { value: "mcp", label: t("trends.attributionSourceMcp") },
-          ]}
-        />
-      </div>
-      <div className="panel-body">
-        {failuresState === "timeout" && <SectionTimeout onRefresh={() => setRevision((current) => current + 1)} />}
-        {failuresState === "error" && <p className="form-error">{t("trends.loadFailed")}</p>}
-        {failuresState === "loading" && <p className="muted">{t("common.loading")}</p>}
-        {failures && <>
-          {donutSegments.length
-            ? <Donut
-                centerLabel={t("trends.summaryFailed")}
-                segments={donutSegments}
-                onSliceClick={(index) => drillAttribution(donutSegments[index].code)}
-              />
-            : <p className="form-note">{t(attributionSource === "all" ? "trends.noFailures" : "trends.noFailuresInSource")}</p>}
-          {/* 展示纪律（边界 7）：任何归因占比图必须同屏显示覆盖率——「40% 是环境
-              问题」在只归因了 10% 失败时没有意义。覆盖率读数是整窗事实（服务端在
-              来源筛选下保持同一分母）；筛了来源时再加一行说明分布段只数该来源。 */}
-          {failures.attribution.failedTargets > 0 && <p className="form-note">
-            {t("trends.attributionLine", {
-              attributed: failures.attribution.attributed,
-              failed: failures.attribution.failedTargets,
-              unattributed: failures.attribution.unattributed,
-              rate: failures.attribution.coverageRate === null ? "—" : `${failures.attribution.coverageRate.toFixed(1)}%`,
-            })}
-            {attributionSource !== "all" && ` ${t("trends.attributionSourceNote", {
-              source: t(attributionSource === "human" ? "trends.attributionSourceHuman" : "trends.attributionSourceMcp"),
-            })}`}
-          </p>}
-        </>}
-      </div>
-    </section>
+    </div>
 
     <section className="panel">
       <div className="panel-head">
-        <strong>{t("trends.topNTitle")}</strong>
+        <strong>{t("trends.topNTitle")} <HelpTip text={t("trends.topNHint")} /></strong>
         <div className="tabs" role="tablist" style={{ paddingInline: 0, marginBottom: 0 }}>
           {TOPN_DIMS.map((dim) => <button
             key={dim}
             role="tab"
             aria-selected={topN === dim}
             className={`tab${topN === dim ? " is-active" : ""}`}
-            /* tab 文案带「按」字（P8-6 验收反馈：裸维度名会被误读成页面级筛选，
-                以为上面的图也跟着切）——它只切换这张榜的分组维度。 */
             onClick={() => setSearchParams((current) => {
               const next = new URLSearchParams(current);
               if (dim === "endpoint") next.delete("topN"); else next.set("topN", dim);
@@ -533,17 +523,11 @@ export function Trends() {
         </div>
       </div>
       <div className="panel-body">
-        {/* 维度与口径的边界写在榜旁边（同上验收反馈）：图与读数归顶部筛选管，这张榜
-            只归维度 tab 管；叶子计数不受口径影响是 P8-4 的既定决策。 */}
-        <p className="form-note">{t("trends.topNHint")}</p>
         {failures && (failures.top.length
           ? <table className="grid">
               <thead><tr><th>{t(`trends.topN.${topN}`)}</th><th className="col-num">{t("trends.summaryFailed")}</th></tr></thead>
               <tbody>
                 {failures.top.map((row) => {
-                  /* 套件/CI 任务/流程走名称搜索，恒可下钻；接口/用例要精确 id；
-                      仓库用例走规范 case_key 的树检索（验收五轮④），name 恒在，
-                      恒可下钻。 */
                   const drillable = topN === "case" ? Boolean(row.caseId)
                     : topN === "endpoint" ? Boolean(row.refId)
                     : true;
@@ -558,34 +542,36 @@ export function Trends() {
                 })}
               </tbody>
             </table>
-          : <Empty title={t("trends.noData")} hint={t("trends.hint")} />)}
+          : <Empty title={t("trends.noData")} hint={t("trends.noFailures")} />)}
       </div>
     </section>
 
     <section className="panel">
-      <div className="panel-head"><strong>{t("trends.flakyTitle")}</strong></div>
-      <div className="panel-body">
-        {flakyState === "timeout" && <SectionTimeout onRefresh={() => setRevision((current) => current + 1)} />}
-        {flakyState === "error" && <p className="form-error">{t("trends.loadFailed")}</p>}
-        {flakyState === "loading" && <p className="muted">{t("common.loading")}</p>}
-        {flaky && <>
-          <p className="form-note">
-            {t("trends.flakyHint", {
-              runs: flaky.thresholds.MIN_RUNS,
-              flips: flaky.thresholds.MIN_FLIPS,
-              passed: flaky.thresholds.MIN_PASSED,
-              failed: flaky.thresholds.MIN_FAILED,
-            })}
-          </p>
-          {/* MTTR 与首跑通过率（12.3）：与 Flaky 同一批查询顺带带出，读数一行说清，
-              不另起 readout 行——它们是 Flaky 榜的注脚，不是独立的段。 */}
-          <p className="form-note mono">
+      <div className="panel-head">
+        <strong>
+          {t("trends.flakyTitle")}
+          {flaky && <HelpTip text={t("trends.flakyHint", {
+            runs: flaky.thresholds.MIN_RUNS,
+            flips: flaky.thresholds.MIN_FLIPS,
+            passed: flaky.thresholds.MIN_PASSED,
+            failed: flaky.thresholds.MIN_FAILED,
+          })} />}
+        </strong>
+        {flaky && (
+          <span className="muted mono" style={{ fontSize: 12 }}>
             {t("trends.mttrLine", {
               median: formatDurationMs(flaky.mttr.medianMs),
               p90: formatDurationMs(flaky.mttr.p90Ms),
               rate: flaky.firstPass.rate === null ? "—" : `${flaky.firstPass.rate.toFixed(1)}%`,
             })}
-          </p>
+          </span>
+        )}
+      </div>
+      <div className="panel-body">
+        {flakyState === "timeout" && <SectionTimeout onRefresh={() => setRevision((current) => current + 1)} />}
+        {flakyState === "error" && <p className="form-error">{t("trends.loadFailed")}</p>}
+        {flakyState === "loading" && <p className="muted">{t("common.loading")}</p>}
+        {flaky && <>
           {flaky.flaky.length
             ? <table className="grid">
                 <thead><tr>

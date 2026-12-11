@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Trash2 } from "lucide-react";
+import { HelpTip } from "../ui";
 import { CopyButton } from "./CopyButton";
 import { IconButton } from "./IconButton";
 import { normalizeFullWidthPunct } from "../lib/normalize";
@@ -44,8 +45,7 @@ export function VariableRowsEditor({ title, hint, pairs, onChange, keyPlaceholde
   const count = pairs.filter((pair) => pair.enabled && pair.key.trim()).length;
 
   return <div className="kv">
-    <h3 className="subhead">{title}{count > 0 && <span className="tab-count mono">{count}</span>}</h3>
-    {hint && <p className="form-note">{hint}</p>}
+    <h3 className="subhead">{title}<HelpTip text={hint} />{count > 0 && <span className="tab-count mono">{count}</span>}</h3>
 
     <div className="kv-row" style={{ gridTemplateColumns: columns, marginTop: 8 }}>
       <span style={headerStyle}>{t("common.variableName")}</span>

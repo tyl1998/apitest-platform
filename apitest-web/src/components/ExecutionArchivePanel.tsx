@@ -3,7 +3,7 @@ import { Modal, message } from "antd";
 import { useTranslation } from "react-i18next";
 import { Trash2 } from "lucide-react";
 import { api, type ExecutionPartitionView, type ArchivedExecutionPartition } from "../api";
-import { Empty, Readout } from "../ui";
+import { Empty, HelpTip, Readout } from "../ui";
 import { IconButton } from "./IconButton";
 
 /**
@@ -90,11 +90,8 @@ export function ExecutionArchivePanel() {
   const cleared = view.archives.filter((each) => !each.present);
 
   return <>
-    {/* 与「执行器」tab 里那张「执行分区」表的区别，见文件头。 */}
-    <p className="form-note">{t("executionArchive.hint")}</p>
-
     <div className="readouts">
-      <Readout label={t("executionArchive.retention")} value={view.retentionMonths > 0 ? view.retentionMonths : t("executionArchive.retentionOff")} unit={view.retentionMonths > 0 ? t("executionArchive.months") : undefined} />
+      <Readout label={t("executionArchive.retention")} value={view.retentionMonths > 0 ? view.retentionMonths : t("executionArchive.retentionOff")} unit={view.retentionMonths > 0 ? t("executionArchive.months") : undefined} tip={t("executionArchive.hint")} />
       <Readout label={t("executionArchive.liveCount")} value={view.partitions.length} />
       <Readout label={t("executionArchive.pendingCount")} value={pending.length} />
       <Readout
@@ -132,8 +129,7 @@ export function ExecutionArchivePanel() {
       </tr>)}</tbody>
     </table></div> : <Empty title={t("executionArchive.liveEmptyTitle")} hint={t("executionArchive.liveEmptyHint")} />}
 
-    <h3 className="subhead" style={{ marginTop: "var(--s5)" }}>{t("executionArchive.archivedTitle")}</h3>
-    <p className="form-note">{t("executionArchive.archivedHint")}</p>
+    <h3 className="subhead" style={{ marginTop: "var(--s5)" }}>{t("executionArchive.archivedTitle")} <HelpTip text={t("executionArchive.archivedHint")} /></h3>
     {view.archives.length ? <div className="table-scroll"><table className="grid">
       <thead><tr>
         <th>{t("executionArchive.partition")}</th>

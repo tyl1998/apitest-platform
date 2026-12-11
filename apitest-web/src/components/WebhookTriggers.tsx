@@ -5,7 +5,7 @@ import { Copy, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { api, type CiTask, type Environment, type FlowSummary, type SuiteSummary, type WebhookTargetType, type WebhookTrigger, type WebhookTriggerInput, WEBHOOK_TARGET_TYPES } from "../api";
 import { useCanWrite } from "../hooks/useMyRole";
-import { Empty, PageToolbar, type RunStatus } from "../ui";
+import { Empty, HelpTip, PageToolbar, type RunStatus } from "../ui";
 import { RunStatusTag } from "./RunStatusTag";
 import { CopyButton } from "./CopyButton";
 import { IconButton } from "./IconButton";
@@ -140,7 +140,7 @@ export function WebhookTriggers() {
   return <main className="content content-split">
     <PageToolbar>
     <div className="page-head">
-      <div><h1>{t("webhooks.title")}</h1><p>{t("webhooks.hint")}</p></div>
+      <div><h1>{t("webhooks.title")} <HelpTip text={t("webhooks.callHint")} /></h1></div>
       {canWrite && <button className="btn btn-primary btn-with-icon" onClick={() => setEditing("new")}><Plus size={15} />{t("webhooks.createTitle")}</button>}
     </div>
     </PageToolbar>
@@ -299,8 +299,7 @@ function WebhookTriggerDrawer({ projectId, item, onClose, onSaved }: { projectId
         </label>}
         <label className="check-field field-wide"><input type="checkbox" checked={input.enabled ?? true} onChange={(event) => patch("enabled", event.target.checked)} />{t("webhooks.enabled")}</label>
       </div>
-      <p className="form-note">{t("webhooks.callHint")}</p>
-      {canWrite && item && item !== "new" && <button className="btn btn-with-icon" onClick={rotate}><RefreshCw size={14} />{t("webhooks.rotateSecret")}</button>}
+      {canWrite && item && item !== "new" && <button className="btn btn-with-icon" style={{ marginTop: "var(--s3)" }} onClick={rotate}><RefreshCw size={14} />{t("webhooks.rotateSecret")}</button>}
     </Drawer>
 
     {/* 一次性明文：创建 / 轮换后展示一次（同 MCP Token / API 密钥纪律，不能顺手点掉）。 */}

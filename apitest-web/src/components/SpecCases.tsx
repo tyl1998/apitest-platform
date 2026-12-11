@@ -9,7 +9,7 @@ import { useCanWrite } from "../hooks/useMyRole";
 import { usePageContext } from "../hooks/usePageContext";
 import { useDebounced } from "../hooks/useDebounced";
 import { saveBlob } from "../lib/download";
-import { Empty, PageToolbar, Status, Tip, toRunStatus, type RunStatus } from "../ui";
+import { Empty, HelpTip, PageToolbar, Status, Tip, toRunStatus, type RunStatus } from "../ui";
 import { IconButton } from "./IconButton";
 import { OwnerCell } from "./OwnerCell";
 import { SpecImportModal } from "./SpecImportModal";
@@ -208,7 +208,7 @@ function ModuleCreateModal({ projectId, open, modules, onClose, onCreated }: {
     onOk={() => void create()}
     onCancel={onClose}
   >
-    <label className="field"><span>{t("specCases.moduleName")}</span><input autoFocus className="input" value={name} onChange={(event) => setName(event.target.value)} /></label>
+    <label className="field"><span>{t("specCases.moduleName")} <HelpTip text={t("specCases.moduleDepthHint")} /></span><input autoFocus className="input" value={name} onChange={(event) => setName(event.target.value)} /></label>
     <label className="field"><span>{t("specCases.moduleParent")}</span>
       <TreeSelect
         value={parentId}
@@ -221,7 +221,6 @@ function ModuleCreateModal({ projectId, open, modules, onClose, onCreated }: {
         style={{ width: "100%" }}
       />
     </label>
-    <p className="form-note">{t("specCases.moduleDepthHint")}</p>
   </Modal>;
 }
 
@@ -272,8 +271,7 @@ function ModuleRenameModal({ projectId, module, onClose, onRenamed }: {
     onOk={() => void save()}
     onCancel={onClose}
   >
-    <label className="field"><span>{t("specCases.moduleName")}</span><input autoFocus className="input" value={name} onChange={(event) => setName(event.target.value)} /></label>
-    <p className="form-note">{t("specCases.moduleDepthHint")}</p>
+    <label className="field"><span>{t("specCases.moduleName")} <HelpTip text={t("specCases.moduleDepthHint")} /></span><input autoFocus className="input" value={name} onChange={(event) => setName(event.target.value)} /></label>
   </Modal>;
 }
 
@@ -975,7 +973,7 @@ export function SpecCases() {
   return <main className="content content-split">
     <PageToolbar>
     <div className="page-head">
-      <div><h1>{t("specCases.title")}</h1><p>{t("specCases.hint")}</p></div>
+      <div><h1>{t("specCases.title")}</h1></div>
       <div className="topbar-actions">
         {/* 导出对 viewer 开放（纯读）；按钮收进下拉——两个格式不该占两个常驻位。
             span 是 Dropdown 的触发子元素（rc-trigger 要求 DOM 子元素收 ref/事件，
@@ -1376,7 +1374,7 @@ export function SpecCaseDrawer({ projectId, caseId, modules, canWrite, readOnly,
         form-grid 里 field 的 margin-bottom 是 0，全靠这里一档）。 */}
     <div style={{ marginTop: "var(--s7)" }}>
       <div className="kv-head">
-        <h3 className="subhead">{t("specCases.steps")}{steps.length > 0 && <span className="tab-count mono">{steps.length}</span>}</h3>
+        <h3 className="subhead">{t("specCases.steps")}{editable && <HelpTip text={t("specCases.stepsHint")} />}{steps.length > 0 && <span className="tab-count mono">{steps.length}</span>}</h3>
       </div>
       {/* 步骤是一张两列表而不是一堆散框（2026-09-07 第二轮反馈）：容器带边框、
           表头 raised 底、行间分隔线、输入框静息无边框——与全站 .grid 同一视觉。 */}
@@ -1398,7 +1396,6 @@ export function SpecCaseDrawer({ projectId, caseId, modules, canWrite, readOnly,
           </div>;
         })}
       </div>
-      {steps.length === 0 && editable && <p className="form-note">{t("specCases.stepsHint")}</p>}
     </div>
 
     {/* ── 绑定区（P7-6）：一条文本用例 → N 条自动化资产（N:N，边界 8）。只读行 =

@@ -1,5 +1,9 @@
 import type { ReactNode } from "react";
 import { Popover, Tooltip } from "antd";
+import { useTranslation } from "react-i18next";
+import { CircleHelp, Moon, Sun, Trees } from "lucide-react";
+import { api } from "./api";
+import { requestThemePreference, useThemeMode, type Mode } from "./theme";
 
 /**
  * `not_run` 是勾选执行（P4.5-9）才会出现的第四态：这一条被勾选了、这一轮却没有报到
@@ -25,6 +29,57 @@ export const RESULT_DRAWER_WIDTH = "min(1600px, max(820px, 70vw))";
 export function Tip({ text, children }: { text?: ReactNode; children: ReactNode }) {
   if (!text) return <>{children}</>;
   return <Tooltip title={text} mouseEnterDelay={0.1}>{children}</Tooltip>;
+}
+
+/**
+ * Quiet "?" tooltip trigger to replace verbose inline `.form-note` paragraphs.
+ */
+export function HelpTip({ text }: { text?: ReactNode }) {
+  if (!text) return null;
+  return (
+    <Tooltip title={text} mouseEnterDelay={0.1}>
+      <span className="help-tip" tabIndex={0} role="note" aria-label="说明">
+        <CircleHelp size={13} />
+      </span>
+    </Tooltip>
+  );
+}
+
+const QUICK_THEMES: { mode: Mode; labelKey: string; swatch: string }[] = [
+  { mode: "light", labelKey: "system.themeLight", swatch: "#efeeea" },
+  { mode: "forest", labelKey: "system.themeForest", swatch: "#1e3932" },
+  { mode: "dark", labelKey: "system.themeDark", swatch: "#1c1f25" },
+];
+
+/**
+ * 1-click theme switcher pill for Topbar & Login stage so users can toggle
+ * Light / Pine Forest / Dark directly without opening Settings.
+ */
+export function ThemeQuickSwitch({ persist = true }: { persist?: boolean }) {
+  const { t } = useTranslation();
+  const activeMode = useThemeMode();
+  const idx = QUICK_THEMES.findIndex((item) => item.mode === activeMode);
+  const current = QUICK_THEMES[idx >= 0 ? idx : 0];
+  const next = QUICK_THEMES[(idx + 1) % QUICK_THEMES.length];
+  const currentLabel = t(current.labelKey);
+  const nextLabel = t(next.labelKey);
+
+  function handleClick() {
+    requestThemePreference(next.mode);
+    if (persist) {
+      void api.updatePreferences({ theme: next.mode }).catch(() => {});
+    }
+  }
+
+  return (
+    <Tooltip title={t("themeSwitch.tooltip", { current: currentLabel, next: nextLabel })} mouseEnterDelay={0.1}>
+      <button type="button" className="theme-quick-pill" onClick={handleClick} aria-label={t("themeSwitch.aria", { current: currentLabel })}>
+        <span className="theme-quick-dot" style={{ background: current.swatch }} />
+        {activeMode === "forest" ? <Trees size={13} /> : activeMode === "dark" ? <Moon size={13} /> : <Sun size={13} />}
+        <span>{currentLabel}</span>
+      </button>
+    </Tooltip>
+  );
 }
 
 const STATUS_LABEL: Record<RunStatus, string> = {
@@ -99,7 +154,7 @@ function DrillPanel({ sides, note }: { sides: DrillSide[]; note?: ReactNode }) {
   </div>;
 }
 
-export function Readout({ label, value, unit, tone, tip, onClick, drill, extra }: {
+export function Readout({ label, value, unit, tone, tip, onClick, drill, extra, icon, progress }: {
   label: string;
   value: ReactNode;
   unit?: string;
@@ -109,14 +164,34 @@ export function Readout({ label, value, unit, tone, tip, onClick, drill, extra }
   /** 分边下钻面板（悬浮弹出）；有 drill 时 onClick 不再整卡接线。 */
   drill?: { sides: DrillSide[]; note?: ReactNode };
   extra?: ReactNode;
+  icon?: ReactNode;
+  /** 0..100 visual meter bar for rate metrics */
+  progress?: number | null;
 }) {
+  const clampedProgress = typeof progress === "number" && !Number.isNaN(progress)
+    ? Math.max(0, Math.min(100, progress))
+    : undefined;
   const body = <>
-    <span className="label">{tip ? <Tip text={tip}>{label}</Tip> : label}</span>
-    <strong className="mono" data-tone={tone}>
-      {value}
-      {unit && <span className="unit">{unit}</span>}
-    </strong>
-    {extra}
+    <div className="readout-top">
+      <span className="label">{tip ? <Tip text={tip}>{label}</Tip> : label}</span>
+      {icon && <span className="readout-icon" aria-hidden>{icon}</span>}
+    </div>
+    <div className="readout-main">
+      <strong className="mono" data-tone={tone}>
+        {value}
+        {unit && <span className="unit">{unit}</span>}
+      </strong>
+      {extra}
+    </div>
+    {clampedProgress !== undefined && (
+      <div className="readout-meter" aria-hidden>
+        <span
+          className="readout-meter-fill"
+          data-tone={tone ?? (clampedProgress >= 80 ? "pass" : clampedProgress < 50 ? "fail" : undefined)}
+          style={{ width: `${clampedProgress}%` }}
+        />
+      </div>
+    )}
   </>;
   if (drill) {
     return <Popover content={<DrillPanel sides={drill.sides} note={drill.note} />} trigger="hover" mouseEnterDelay={0.1} placement="bottom" arrow={false} styles={{ body: { padding: 0 } }}>
