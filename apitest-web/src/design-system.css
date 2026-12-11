@@ -196,16 +196,16 @@ body {
 /* Collapsed rail: 210px full sidebar ⇄ 56px icon rail. The grid column
    follows a custom property so one data attribute drives both the shell
    track and the sidebar content. */
-.console[data-collapsed] {
-  grid-template-columns: var(--shell-rail-w) minmax(0, 1fr);
-}
-
 .console {
   display: grid;
   grid-template-columns: var(--shell-w) minmax(0, 1fr);
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
+}
+
+.console[data-collapsed] {
+  grid-template-columns: var(--shell-rail-w) minmax(0, 1fr);
 }
 
 .sidebar {
@@ -676,8 +676,10 @@ body {
   scrollbar-gutter: stable;
 }
 
-/* Cap the reading measure without letting the shell go letterboxed */
-.content > * { max-width: var(--measure); }
+/* 项目壳内主体卡片与工具栏自适应铺满右侧可用宽度（侧边栏收起后同步扩展）；
+   独立公开分享页（无侧栏）仍居中限制阅读宽度。 */
+.content > * { max-width: none; }
+.share-shell .content > * { max-width: var(--measure); margin-inline: auto; }
 
 /* ── 顶部操作区吸附条（P10-8）──────────────────────────────────────
    规则 5 不变：唯一滚动容器仍是 .content，吸附条是它内部的 sticky（不是
@@ -699,9 +701,9 @@ body {
   background: var(--surface);
 }
 
-/* 条内内容仍守阅读测量、左对齐（与下方表格同一左缘）；纵向间距在这里统一
+/* 条内内容跟随卡片全宽左对齐（与下方表格同一左缘）；纵向间距在这里统一
    接管，避免被包进来的 page-head / filter-bar 各自的 margin-bottom 叠加。 */
-.page-toolbar > * { max-width: var(--measure); margin-bottom: 0; }
+.page-toolbar > * { max-width: none; margin-bottom: 0; }
 .page-toolbar > :not(:last-child) { margin-bottom: var(--s5); }
 
 /* 卡片化布局（P10-8 验收反馈）：`.content-split` 把正文分成上下两张同宽卡片——
@@ -720,7 +722,7 @@ body {
 .content-split > .page-toolbar {
   position: static;
   flex: 0 0 auto;
-  max-width: var(--measure);
+  max-width: none;
   margin: 0 0 18px;
   padding: 20px 24px;
   border: 1px solid var(--line);
@@ -3037,6 +3039,7 @@ button.chip-action:hover { border-color: var(--accent); color: var(--ink); }
 
 .workbench { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--s4); align-items: start; }
 .workbench.is-solo { grid-template-columns: minmax(0, 1fr) auto; }
+.workbench.is-solo:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
 .workbench-main { min-width: 0; }
 .workbench-side { min-width: 0; position: sticky; top: var(--s4); }
 
@@ -4448,7 +4451,7 @@ button.attribution-entry:hover .chip { border-color: var(--accent); }
 .drawer-actions { display: flex; justify-content: flex-end; gap: var(--s2); }
 .check-field { display: inline-flex; align-items: center; gap: var(--s2); min-height: 30px; color: var(--ink-2); font-size: 12px; }
 .check-field input { width: 14px; height: 14px; accent-color: var(--accent); }
-.detail-tabs { max-width: var(--measure); padding-inline: 0; }
+.detail-tabs { max-width: none; padding-inline: 0; }
 .detail-panel { margin-top: var(--s4); }
 /* P3 把通用 .definition-grid 改成报告概览的三列 label-above-value 网格时，数据源
    连接配置卡共用该类被连带改掉。这里恢复它原本的单列堆叠（首版样式：
